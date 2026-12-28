@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#020617" />
+  <!-- Added App Shortcut & PWA Manifest Meta Tags -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Randy AI" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" />
+  <link id="pwa-manifest" rel="manifest" />
+  <script>
+    (function () {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="50%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#4f46e5"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><path d="M256 320a64 64 0 0064-64v-80a64 64 0 10-128 0v80a64 64 0 0064 64zm112-64a16 16 0 10-32 0 80 80 0 01-160 0 16 16 0 10-32 0c0 56.5 41.9 103.3 96 110.9V416h-48a16 16 0 100 32h128a16 16 0 100-32h-48v-49.1c54.1-7.6 96-54.4 96-110.9z" fill="#020617"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      const appleIcon = document.getElementById('pwa-apple-icon');
+      if (appleIcon) appleIcon.href = iconUrl;
+
+      const manifest = {
+        name: 'Randy AI — Always-On Voice Assistant',
+        short_name: 'Randy AI',
+        start_url: location.pathname || './',
+        display: 'standalone',
+        background_color: '#020617',
+        theme_color: '#020617',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ],
+        shortcuts: [
+          {
+            name: 'Start Listening',
+            short_name: 'Listen',
+            description: 'Open Randy AI and enable Always-On Mic',
+            url: (location.pathname || './') + '?shortcut=listen',
+            icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+          },
+          {
+            name: 'Test Hey Randy',
+            short_name: 'Wake',
+            description: 'Open Randy AI and trigger wake greeting',
+            url: (location.pathname || './') + '?shortcut=wake',
+            icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+          }
+        ]
+      };
+
+      const manifestLink = document.getElementById('pwa-manifest');
+      if (manifestLink) {
+        manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      }
+    })();
+  </script>
+  <!-- End Added App Shortcut & PWA Manifest Meta Tags -->
+  <title>Randy AI — Always-On Voice Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Telugu', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #020617;
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 50% -10%, rgba(14, 165, 233, 0.16) 0%, transparent 50%),
+        radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.12) 0%, transparent 45%);
+      overflow-x: hidden;
+    }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinFast { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes pulseStandby {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 30px rgba(99, 102, 241, 0.35), inset 0 0 22px rgba(79, 70, 229, 0.45); }
+      50% { transform: scale(1.04); box-shadow: 0 0 55px rgba(99, 102, 241, 0.6), inset 0 0 32px rgba(129, 140, 248, 0.65); }
+    }
+    @keyframes pulseCommand {
+      0%, 100% { transform: scale(1.03); box-shadow: 0 0 40px rgba(6, 182, 212, 0.65), inset 0 0 28px rgba(34, 211, 238, 0.6); }
+      50% { transform: scale(1.12); box-shadow: 0 0 90px rgba(34, 211, 238, 0.95), inset 0 0 48px rgba(103, 232, 249, 0.85); }
+    }
+    @keyframes pulseSpeaking {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(59, 130, 246, 0.65), inset 0 0 30px rgba(34, 211, 238, 0.55); }
+      50% { transform: scale(1.09); box-shadow: 0 0 85px rgba(168, 85, 247, 0.85), inset 0 0 50px rgba(56, 189, 248, 0.9); }
+    }
+    @keyframes eqBounce { 0%, 100% { height: 5px; } 50% { height: 30px; } }
+
+    .ring-slow { animation: spinSlow 16s linear infinite; }
+    .ring-reverse { animation: spinSlow 11s linear infinite reverse; }
+    .ring-thinking { animation: spinFast 1.2s linear infinite !important; border-color: rgba(56, 189, 248, 0.85) !important; }
+
+    .orb-idle { background: radial-gradient(circle at 35% 35%, #475569, #1e293b 65%, #020617 100%); }
+    .orb-standby { animation: pulseStandby 3.2s ease-in-out infinite; background: radial-gradient(circle at 35% 35%, #818cf8, #4338ca 58%, #0f172a 98%); }
+    .orb-listening { animation: pulseCommand 1.05s ease-in-out infinite; background: radial-gradient(circle at 35% 35%, #67e8f9, #06b6d4 52%, #0c4a6e 95%); }
+    .orb-thinking { animation: pulseStandby 0.65s ease-in-out infinite; background: radial-gradient(circle at 35% 35%, #c084fc, #3b82f6 55%, #0f172a 98%); }
+    .orb-speaking { animation: pulseSpeaking 0.7s ease-in-out infinite; background: radial-gradient(circle at 35% 35%, #38bdf8, #6366f1 55%, #1e1b4b 98%); }
+
+    .eq-bar { width: 4px; border-radius: 9999px; transition: height 0.12s ease; }
+    .eq-active .eq-bar:nth-child(1) { animation: eqBounce 0.65s ease-in-out infinite 0.05s; }
+    .eq-active .eq-bar:nth-child(2) { animation: eqBounce 0.5s ease-in-out infinite 0.2s; }
+    .eq-active .eq-bar:nth-child(3) { animation: eqBounce 0.6s ease-in-out infinite 0.1s; }
+    .eq-active .eq-bar:nth-child(4) { animation: eqBounce 0.48s ease-in-out infinite 0.28s; }
+    .eq-active .eq-bar:nth-child(5) { animation: eqBounce 0.7s ease-in-out infinite 0.14s; }
+    .eq-active .eq-bar:nth-child(6) { animation: eqBounce 0.56s ease-in-out infinite 0.02s; }
+    .eq-active .eq-bar:nth-child(7) { animation: eqBounce 0.62s ease-in-out infinite 0.22s; }
+
+    .pack-card input:checked + .pack-card-inner {
+      border-color: rgba(34, 211, 238, 0.85);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.16), rgba(99, 102, 241, 0.14));
+      box-shadow: 0 0 24px rgba(6, 182, 212, 0.18);
+    }
+    .pack-card input:checked + .pack-card-inner .pack-check {
+      background-color: #22d3ee;
+      border-color: #22d3ee;
+      color: #020617;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Onboarding Overlay: Choose Offline Subject Packs -->
+  <div id="onboardingOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-xl hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-slate-900/90 border border-slate-700/80 rounded-3xl p-6 sm:p-8 shadow-2xl my-auto">
+      <div class="flex items-start justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 shrink-0">
+            <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Choose Offline Knowledge Packs</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Select the subjects you want Randy AI to save locally in IndexedDB for instant offline answers.</p>
+          </div>
+        </div>
+        <button id="closeOnboardingBtn" class="hidden text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-800 transition" title="Close">✕</button>
+      </div>
+
+      <!-- Quick select controls -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span id="selectedCountLabel" class="text-xs font-semibold text-cyan-300">6 subjects selected</span>
+        <div class="flex items-center gap-2">
+          <button id="selectAllPacksBtn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Select All</button>
+          <button id="clearAllPacksBtn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 transition">Clear</button>
+        </div>
+      </div>
+
+      <!-- Subject Cards Grid -->
+      <div id="packGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6"></div>
+
+      <!-- Download Progress Bar -->
+      <div id="downloadProgressWrap" class="hidden mb-5 bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span id="downloadStatusText" class="font-semibold text-cyan-300">Preparing offline packs...</span>
+          <span id="downloadPercentText" class="font-mono text-slate-300">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="downloadProgressBar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 rounded-full transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row items-center gap-3">
+        <button id="downloadPacksBtn" type="button" class="w-full sm:flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 transition active:scale-[0.98]">
+          ⬇ Download Selected Packs
+        </button>
+        <button id="skipOnboardingBtn" type="button" class="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-sm transition">
+          Skip for Now
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500 text-center mt-4">
+        Packs are stored in your browser's <span class="text-slate-400 font-medium">IndexedDB</span> • Manage anytime inside <span class="text-slate-400 font-medium">Settings</span>.
+      </p>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="w-full max-w-7xl mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+        <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+          RANDY <span class="bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-transparent">AI</span>
+          <span id="engineBadge" class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">Gemini Live</span>
+        </h1>
+        <p class="text-[11px] text-slate-400">Wake: <span class="text-cyan-300 font-semibold">"Hey Randy"</span> • Commands: <span class="text-slate-300">/python</span> • EN / తెలుగు</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="alwaysOnBtn" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-semibold text-cyan-200 transition flex items-center gap-1.5">
+        <span id="alwaysOnDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <span id="alwaysOnLabel">Enable Always-On Mic</span>
+      </button>
+      <button id="settingsBtn" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-cyan-300 transition" title="Settings">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-3 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+    <!-- Orb Panel -->
+    <section class="lg:col-span-5 flex flex-col items-center justify-between bg-slate-900/55 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden">
+      <div class="w-full flex items-center justify-between gap-2 z-10">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-slate-700/80 text-xs font-medium text-slate-200">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="statusText">Tap Orb to Enable Always-On Mic</span>
+        </div>
+        <button id="langQuickBtn" class="px-2.5 py-1 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-cyan-300 transition">
+          <span id="langQuickLabel">EN</span>
+        </button>
+      </div>
+
+      <div class="my-7 relative flex items-center justify-center z-10">
+        <div id="outerRing" class="absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full border border-indigo-500/25 border-dashed ring-slow pointer-events-none"></div>
+        <div class="absolute w-44 h-44 sm:w-52 sm:h-52 rounded-full border border-cyan-400/25 border-dotted ring-reverse pointer-events-none"></div>
+
+        <button id="orbButton" aria-label="Toggle Randy AI Microphone" class="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full orb-idle flex flex-col items-center justify-center cursor-pointer transition-transform active:scale-95 focus:outline-none">
+          <svg class="w-11 h-11 text-white drop-shadow-md" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <span id="orbLabel" class="text-[11px] font-bold uppercase tracking-widest text-white/95 mt-1.5">Start Mic</span>
+        </button>
+      </div>
+
+      <div id="equalizer" class="h-8 flex items-center justify-center gap-1.5 mb-2">
+        <div class="eq-bar h-2 bg-indigo-400"></div>
+        <div class="eq-bar h-2 bg-cyan-400"></div>
+        <div class="eq-bar h-2 bg-blue-400"></div>
+        <div class="eq-bar h-2 bg-cyan-300"></div>
+        <div class="eq-bar h-2 bg-blue-400"></div>
+        <div class="eq-bar h-2 bg-cyan-400"></div>
+        <div class="eq-bar h-2 bg-indigo-400"></div>
+      </div>
+
+      <div class="w-full min-h-[48px] bg-slate-950/85 border border-slate-800 rounded-2xl px-4 py-2.5 flex items-center justify-center text-center z-10">
+        <p id="liveTranscript" class="text-xs sm:text-sm text-slate-400 italic line-clamp-2">
+          Say <span class="text-cyan-300 not-italic font-semibold">"Hey Randy"</span> or type below.
+        </p>
+      </div>
+
+      <div class="w-full grid grid-cols-2 gap-2.5 mt-4 z-10">
+        <button id="testWakeBtn" class="py-2.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-semibold transition">
+          ⚡ Test "Hey Randy"
+        </button>
+        <button id="stopVoiceBtn" class="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
+          ⏹ Stop Speaking
+        </button>
+      </div>
+
+      <p id="offlinePackSummary" class="text-[11px] text-slate-500 mt-3 text-center">
+        18s back-and-forth follow-up • No generic filler
+      </p>
+    </section>
+
+    <!-- Chat Panel -->
+    <section class="lg:col-span-7 flex flex-col bg-slate-900/55 backdrop-blur-xl border border-slate-800/80 rounded-3xl shadow-2xl overflow-hidden min-h-[500px] lg:min-h-[600px]">
+      <div class="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between bg-slate-950/50">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          <h2 class="text-sm font-bold text-white">Conversation</h2>
+        </div>
+        <button id="clearChatBtn" class="text-[11px] font-medium text-slate-400 hover:text-rose-400 transition px-2.5 py-1 rounded-lg hover:bg-rose-500/10">
+          Clear
+        </button>
+      </div>
+
+      <div id="chatContainer" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+
+      <form id="chatForm" class="p-3 sm:p-4 border-t border-slate-800/80 bg-slate-950/70 flex items-center gap-2">
+        <input
+          id="textInput"
+          type="text"
+          placeholder="Ask a question or try /python ..."
+          class="flex-1 bg-slate-900 border border-slate-700/90 focus:border-cyan-500/70 focus:ring-2 focus:ring-cyan-500/20 rounded-2xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+          autocomplete="off"
+        />
+        <button
+          type="submit"
+          class="px-5 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 transition active:scale-95"
+        >
+          Ask
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-3xl p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">⚙️ Settings</h3>
+        <button id="closeSettingsBtn" class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Language</label>
+          <select id="recLangSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+            <option value="en-IN">English (India)</option>
+            <option value="en-US">English (US)</option>
+            <option value="te-IN">Telugu (తెలుగు)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Voice (TTS)</label>
+          <select id="voiceSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+            <option value="">Auto</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
+              <span>Rate</span><span id="rateVal" class="text-cyan-400">1.0</span>
+            </label>
+            <input id="rateSlider" type="range" min="0.7" max="1.4" step="0.05" value="1.0" class="w-full accent-cyan-400" />
+          </div>
+          <div>
+            <label class="flex justify-between text-xs font-semibold text-slate-300 mb-1.5">
+              <span>Pitch</span><span id="pitchVal" class="text-cyan-400">1.0</span>
+            </label>
+            <input id="pitchSlider" type="range" min="0.7" max="1.4" step="0.05" value="1.0" class="w-full accent-cyan-400" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-indigo-300">Gemini AI Live Mode</p>
+              <p class="text-[11px] text-slate-400">Uses Gemini with live search when online; falls back to IndexedDB offline packs.</p>
+            </div>
+            <input id="geminiToggle" type="checkbox" class="w-4 h-4 accent-cyan-400 cursor-pointer" />
+          </div>
+          <input id="geminiKeyInput" type="password" placeholder="Optional Gemini API Key (auto-injected in Canvas)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none" />
+        </div>
+
+        <!-- Offline Packs Manager -->
+        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-emerald-300">Offline Subject Packs</p>
+              <p id="settingsPackStatus" class="text-[11px] text-slate-400">Loading pack status...</p>
+            </div>
+            <button id="managePacksBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-xs font-semibold transition">
+              Manage Packs
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button id="testVoiceBtn" class="w-full py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-sm font-semibold transition">
+        🔊 Test Voice
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900 border border-cyan-500/50 text-cyan-200 text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-[110]"></div>
+
+  <script>
+    // =========================================================
+    // 1. MULTI-SUBJECT OFFLINE KNOWLEDGE PACKS (IndexedDB)
+    // =========================================================
+    const IDB_NAME = 'randy_ai_offline_db';
+    const IDB_VERSION = 1;
+    const IDB_STORE = 'entries';
+
+    const SUBJECT_PACKS = [{"id": "v2_maths", "name": "Mathematics", "icon": "📐", "desc": "55 topics", "entries": [{"q": "Algebra identities", "tags": ["identity", "identities", "algebra", "బీజగణితం"], "a": "Definition: An identity is an equation true for all values of its variables.\n\nFormulas: (a+b)² = a²+2ab+b²; (a−b)² = a²−2ab+b²; a²−b² = (a+b)(a−b)."}, {"q": "Quadratic equation", "tags": ["quadratic", "వర్గ సమీకరణం"], "a": "Definition: A quadratic equation is a polynomial equation of degree 2.\n\nFormulas: ax²+bx+c=0 → x = [−b ± √(b²−4ac)] / 2a."}, {"q": "Trigonometry ratios", "tags": ["trigonometry", "sin theta", "త్రికోణమితి"], "a": "Definition: Trigonometry studies the relations between the sides and angles of triangles.\n\nFormulas: sin=opp/hyp, cos=adj/hyp, tan=opp/adj. sin²θ+cos²θ=1."}, {"q": "Area and volume formulas", "tags": ["area", "volume", "వైశాల్యం", "ఘనపరిమాణం"], "a": "Definition: Area is the measure of a surface; volume is the space a solid occupies.\n\nFormulas: Circle πr². Triangle ½bh. Sphere volume 4πr³/3. Cylinder πr²h. Cone πr²h/3."}, {"q": "Calculus basics", "tags": ["calculus", "derivative", "integral", "కలన"], "a": "Definition: Calculus studies change (derivatives) and accumulation (integrals).\n\nFormulas: d(xⁿ)/dx = n·xⁿ⁻¹. ∫xⁿdx = xⁿ⁺¹/(n+1)+C (n≠−1)."}, {"q": "Pythagoras theorem right triangle", "tags": ["pythagoras", "hypotenuse", "triangle", "a2+b2", "పైథాగరస్"], "a": "In a right-angled triangle: a² + b² = c², where c is the hypotenuse."}, {"q": "Simple and compound interest formula", "tags": ["interest", "si", "ci", "simple", "compound", "వడ్డీ"], "a": "Simple Interest SI = (P × R × T) / 100. Compound Amount A = P(1 + R/100)ⁿ."}, {"q": "Logarithms", "tags": ["logarithm", "log rules"], "a": "Definition / key points: A logarithm is the power to which a base is raised to give a number. log(ab)=log a+log b; log(a/b)=log a−log b; log aⁿ=n log a."}, {"q": "Partial fractions", "tags": ["partial fraction"], "a": "Definition / key points: Splitting a fraction into simpler ones. 1/((x+1)(x+2)) = 1/(x+1) − 1/(x+2)."}, {"q": "Matrices", "tags": ["matrix", "matrices", "మాత్రిక"], "a": "Definition / key points: A matrix is a rectangular array of numbers. Inverse = adj A / |A|, when |A|≠0."}, {"q": "Determinants", "tags": ["determinant", "cramer"], "a": "Definition / key points: A number linked to a square matrix. 2×2: ad−bc."}, {"q": "Complex numbers", "tags": ["complex number", "imaginary"], "a": "Definition / key points: Numbers a+ib with i²=−1. Modulus √(a²+b²)."}, {"q": "Binomial theorem", "tags": ["binomial"], "a": "Definition / key points: Expansion of (a+b)ⁿ = Σ nCr aⁿ⁻ʳ bʳ."}, {"q": "Straight lines", "tags": ["straight line", "slope"], "a": "Definition / key points: A line has constant slope. y=mx+c; slope=(y₂−y₁)/(x₂−x₁)."}, {"q": "Circle equation", "tags": ["equation of circle", "circle equation"], "a": "Definition / key points: Points at fixed distance from a centre: (x−h)²+(y−k)²=r²."}, {"q": "Limits", "tags": ["limits", "limit of"], "a": "Definition / key points: The value a function approaches. lim sin x/x = 1 as x→0."}, {"q": "Differential equations", "tags": ["differential equation"], "a": "Definition / key points: An equation containing derivatives. dy/dx=ky gives y=Ce^(kx)."}, {"q": "Probability and statistics", "tags": ["probability", "mean median", "standard deviation"], "a": "Definition / key points: Probability = favourable/total outcomes. Mean = Σx/n. SD = √(Σ(x−mean)²/n)."}, {"q": "Laplace transform", "tags": ["laplace"], "a": "Definition / key points: F(s)=∫₀^∞ e^(−st) f(t) dt. L{1}=1/s; L{e^(at)}=1/(s−a)."}, {"q": "Fourier series", "tags": ["fourier"], "a": "Definition / key points: A periodic function written as a sum of sines and cosines."}, {"q": "Arithmetic and Number Systems", "tags": ["arithmetic and number systems", "integers", "complex numbers", "arithmetic", "number systems"], "a": "Definition: Study of numbers, their types and the operations on them.\n\nTopics: Integers, Complex Numbers"}, {"q": "Linear Algebra", "tags": ["linear algebra", "vectors", "matrices", "eigenvalues", "vector spaces"], "a": "Definition: Study of vector spaces and linear maps. Av=λv defines eigenvalue λ.\n\nTopics: Vectors, Matrices, Eigenvalues, Vector Spaces"}, {"q": "Abstract Algebra", "tags": ["abstract algebra", "groups", "galois theory"], "a": "Definition: Study of sets with operations obeying axioms.\n\nTopics: Groups, Rings, Fields, Galois Theory"}, {"q": "Set Theory and Mathematical Logic", "tags": ["set theory and mathematical logic", "axioms", "proofs", "category theory", "set theory", "mathematical logic"], "a": "Definition: Study of collections of objects and of valid reasoning.\n\nTopics: Axioms, Proofs, Category Theory"}, {"q": "Polynomials and Equations", "tags": ["polynomials and equations", "roots", "cubic forms", "polynomials", "equations"], "a": "Definition: A polynomial is a sum of terms aₙxⁿ; its roots make it zero.\n\nTopics: Roots, Cubic Forms"}, {"q": "Euclidean and Coordinate Geometry", "tags": ["euclidean and coordinate geometry", "planes", "solids", "conics", "euclidean", "coordinate geometry"], "a": "Definition: Geometry of points, lines and shapes, described with coordinates.\n\nTopics: Planes, Solids, Conics"}, {"q": "Trigonometry", "tags": ["trigonometry", "spherical trigonometry"], "a": "Definition: Relations between angles and sides of triangles.\n\nTopics: Spherical Trigonometry"}, {"q": "Differential Geometry", "tags": ["differential geometry", "curves", "surfaces", "manifolds"], "a": "Definition: Geometry studied using calculus.\n\nTopics: Curves, Surfaces, Manifolds"}, {"q": "Topology", "tags": ["topology", "knot theory", "homology"], "a": "Definition: Study of properties unchanged by continuous deformation.\n\nTopics: Knot Theory, Homology"}, {"q": "Non-Euclidean Geometries", "tags": ["non-euclidean geometries", "hyperbolic geometry", "elliptic geometry"], "a": "Definition: Geometries that replace Euclid's parallel postulate.\n\nTopics: Hyperbolic Geometry, Elliptic Geometry"}, {"q": "Projective and Fractal Geometry", "tags": ["projective and fractal geometry", "self-similarity", "fractals", "projective", "fractal geometry"], "a": "Definition: Projective geometry studies perspective; fractals repeat their pattern at every scale.\n\nTopics: Self-similarity, Fractals"}, {"q": "Calculus", "tags": ["calculus", "sequences", "integrals", "derivatives"], "a": "Definition: Mathematics of change and accumulation.\n\nTopics: Sequences, Series, Integrals, Derivatives"}, {"q": "Real and Complex Analysis", "tags": ["real and complex analysis", "metric spaces", "complex functions", "real", "complex analysis"], "a": "Definition: Rigorous study of limits and functions of real and complex variables.\n\nTopics: Metric Spaces, Complex Functions"}, {"q": "Differential Equations", "tags": ["differential equations", "odes", "pdes", "boundary problems"], "a": "Definition: Equations linking a function with its derivatives.\n\nTopics: ODEs, PDEs, Boundary Problems"}, {"q": "Vector and Tensor Calculus", "tags": ["vector and tensor calculus", "gradient", "divergence", "curl", "vector", "tensor calculus"], "a": "Definition: Calculus of vector fields. Gradient: steepest increase; divergence: outflow; curl: rotation.\n\nTopics: Gradient, Divergence, Curl"}, {"q": "Functional Analysis", "tags": ["functional analysis", "hilbert spaces", "banach spaces", "operators"], "a": "Definition: Analysis on infinite-dimensional spaces.\n\nTopics: Hilbert Spaces, Banach Spaces, Operators"}, {"q": "Measure Theory and Fourier Analysis", "tags": ["measure theory and fourier analysis", "harmonic analysis", "measure theory", "fourier analysis"], "a": "Definition: Measure generalises length; Fourier analysis splits functions into waves.\n\nTopics: Harmonic Analysis"}, {"q": "Combinatorics and Graph Theory", "tags": ["combinatorics and graph theory", "permutations", "combinations", "trees", "networks", "combinatorics", "graph theory"], "a": "Definition: Counting arrangements and studying vertices joined by edges. nPr=n!/(n−r)!, nCr=nPr/r!.\n\nTopics: Permutations, Combinations, Trees, Networks"}, {"q": "Number Theory", "tags": ["number theory", "prime numbers", "congruences", "diophantine"], "a": "Definition: Study of integers. A prime has exactly two positive divisors.\n\nTopics: Prime Numbers, Congruences, Diophantine"}, {"q": "Analytic and Algebraic Number Theory", "tags": ["analytic and algebraic number theory", "zeta function", "analytic", "algebraic number theory"], "a": "Definition: Number theory using analysis and algebra.\n\nTopics: Zeta Function"}, {"q": "Cryptography and Coding Theory", "tags": ["cryptography and coding theory", "rsa", "error correction", "cryptography", "coding theory"], "a": "Definition: Securing messages and detecting or correcting errors.\n\nTopics: RSA, Error Correction"}, {"q": "Game Theory", "tags": ["game theory", "nash equilibrium", "strategies"], "a": "Definition: Study of strategic decisions. At Nash equilibrium no player gains by changing alone.\n\nTopics: Nash Equilibrium, Strategies"}, {"q": "Automata and Formal Languages", "tags": ["automata and formal languages", "turing machines", "computation", "automata", "formal languages"], "a": "Definition: Abstract machines and the languages they recognise.\n\nTopics: Turing Machines, Computation"}, {"q": "Probability Theory", "tags": ["probability theory", "random variables", "bayes theorem"], "a": "Definition: Study of chance. P(A|B)=P(B|A)P(A)/P(B).\n\nTopics: Random Variables, Bayes Theorem"}, {"q": "Stochastic Processes", "tags": ["stochastic processes", "markov chains", "random walks"], "a": "Definition: Random systems evolving with time.\n\nTopics: Markov Chains, Random Walks"}, {"q": "Statistical Inference", "tags": ["statistical inference", "hypothesis testing", "confidence intervals"], "a": "Definition: Drawing conclusions about a population from a sample.\n\nTopics: Hypothesis Testing, Confidence Intervals"}, {"q": "Bayesian and Multivariate Analysis", "tags": ["bayesian and multivariate analysis", "regression", "estimation", "bayesian", "multivariate analysis"], "a": "Definition: Analysis of several variables and updating beliefs with data.\n\nTopics: Regression, Estimation"}, {"q": "Sampling and Experimental Design", "tags": ["sampling and experimental design", "anova", "statistical models", "sampling", "experimental design"], "a": "Definition: Planning data collection and comparing group means.\n\nTopics: ANOVA, Statistical Models"}, {"q": "Actuarial Science and Risk", "tags": ["actuarial science and risk", "insurance", "actuarial science", "risk"], "a": "Definition: Using probability to price financial risk.\n\nTopics: Insurance"}, {"q": "Numerical Analysis", "tags": ["numerical analysis", "approximation", "error analysis", "root finding"], "a": "Definition: Methods giving approximate numerical solutions.\n\nTopics: Approximation, Error Analysis, Root Finding"}, {"q": "Optimization and Operations Research", "tags": ["optimization and operations research", "linear programming", "simplex", "optimization", "operations research"], "a": "Definition: Finding the best value under constraints.\n\nTopics: Linear Programming, Simplex"}, {"q": "Mathematical Physics and Modeling", "tags": ["mathematical physics and modeling", "fluid dynamics", "quantum math", "mathematical physics", "modeling"], "a": "Definition: Describing physical systems with mathematics.\n\nTopics: Fluid Dynamics, Quantum Math"}, {"q": "Financial Mathematics", "tags": ["financial mathematics", "black-scholes", "quantitative finance"], "a": "Definition: Mathematics of pricing and investment.\n\nTopics: Black-Scholes, Quantitative Finance"}, {"q": "Mathematical Data Science", "tags": ["mathematical data science", "machine learning math", "pca"], "a": "Definition: Mathematics behind learning from data.\n\nTopics: Machine Learning Math, PCA"}, {"q": "Dynamical Systems and Chaos", "tags": ["dynamical systems and chaos", "non-linear dynamics", "attractors", "dynamical systems", "chaos"], "a": "Definition: Systems changing by fixed rules; chaos is sensitivity to initial conditions.\n\nTopics: Non-Linear Dynamics, Attractors"}]}, {"id": "v3_dip_physics", "name": "Physics", "icon": "⚛️", "desc": "69 topics", "entries": [{"q": "Units and dimensions", "tags": ["si units", "dimensional formula", "ప్రమాణాలు"], "a": "Definition: A unit is a fixed standard used to measure a quantity. A dimensional formula shows how a quantity depends on the base quantities.\n\nKey points: 7 SI base units: m, kg, s, A, K, mol, cd. Force [MLT⁻²], energy [ML²T⁻²]. A correct equation has equal dimensions on both sides."}, {"q": "Errors in measurement", "tags": ["absolute error", "relative error", "percentage error"], "a": "Definition: An error is the difference between a measured value and the true value.\n\nKey points: Absolute error = |measured − mean|. Relative = mean absolute error / mean. Percentage = relative × 100."}, {"q": "Scalars and vectors", "tags": ["scalar", "vector", "సదిశ"], "a": "Definition: A scalar is a quantity with magnitude only. A vector has magnitude and direction and obeys vector addition.\n\nKey points: Scalar has magnitude only; vector has direction too. Resultant R = √(P²+Q²+2PQcosθ). Components: Fcosθ, Fsinθ."}, {"q": "Dot and cross product", "tags": ["dot product", "cross product"], "a": "Definition: The dot product of two vectors gives a scalar; the cross product gives a vector perpendicular to both.\n\nKey points: A·B = AB cosθ (scalar). A×B = AB sinθ n̂ (vector, right-hand rule)."}, {"q": "Moment and couple", "tags": ["moment of force", "couple", "lami"], "a": "Definition: Moment of a force is its turning effect about a point. A couple is a pair of equal, opposite, parallel forces with different lines of action.\n\nKey points: Moment = F × perpendicular distance. Couple: equal, opposite, non-collinear forces. Lami: P/sinα = Q/sinβ = R/sinγ."}, {"q": "Projectile motion", "tags": ["projectile", "ప్రక్షేపక"], "a": "Definition: A projectile is a body thrown into the air that then moves under gravity alone.\n\nKey points: Time of flight 2u sinθ/g; max height u²sin²θ/2g; range u²sin2θ/g, largest at 45°."}, {"q": "Momentum and impulse", "tags": ["momentum", "impulse", "ద్రవ్యవేగం"], "a": "Definition: Momentum is the product of mass and velocity. Impulse is a force multiplied by the short time for which it acts.\n\nKey points: p = mv. Impulse = F·t = change in p. Total momentum is conserved without external force."}, {"q": "Friction", "tags": ["friction", "ఘర్షణ"], "a": "Definition: Friction is the force that opposes relative motion, or its tendency, between surfaces in contact.\n\nKey points: Limiting friction F = μN. Static > kinetic > rolling. On an incline, angle of repose: tanθ = μ."}, {"q": "Circular motion", "tags": ["circular motion", "centripetal", "banking"], "a": "Definition: Circular motion is motion of a body along a circular path. Centripetal force is the force directed to the centre that keeps it there.\n\nKey points: v = rω. Centripetal force mv²/r. Road banking: tanθ = v²/rg."}, {"q": "Rotational dynamics", "tags": ["moment of inertia", "angular momentum"], "a": "Definition: Moment of inertia is a body's resistance to change in its rotation. Angular momentum is moment of inertia times angular velocity.\n\nKey points: I = Σmr²; τ = Iα; L = Iω; rotational KE = ½Iω²."}, {"q": "Gravitation and satellites", "tags": ["gravitation", "kepler", "escape velocity", "satellite", "గురుత్వాకర్షణ"], "a": "Definition: Gravitation is the force of attraction between any two masses. Escape velocity is the minimum speed needed to leave a planet's gravity.\n\nKey points: F = Gm₁m₂/r². g = GM/R². Orbital v = √(GM/r); escape v = √(2gR) ≈ 11.2 km/s. Kepler: T² ∝ r³."}, {"q": "Simple harmonic motion", "tags": ["harmonic motion", "pendulum", "shm"], "a": "Definition: Simple harmonic motion is to-and-fro motion in which acceleration is proportional to displacement and directed to the mean position.\n\nKey points: a = −ω²x; x = A sin(ωt+φ). Pendulum T = 2π√(l/g). Spring T = 2π√(m/k)."}, {"q": "Sound waves and Doppler", "tags": ["sound wave", "doppler", "beats", "ధ్వని"], "a": "Definition: Sound is a longitudinal mechanical wave. The Doppler effect is the change in observed frequency due to relative motion of source and observer.\n\nKey points: v = fλ. Beats = |f₁−f₂|. Doppler: f' = f(v±v₀)/(v∓vs); upper signs when approaching."}, {"q": "Acoustics of buildings", "tags": ["acoustics", "reverberation", "echo", "sabine"], "a": "Definition: Reverberation is the persistence of sound due to repeated reflections after the source stops.\n\nKey points: Sabine: T = 0.161V/ΣaS. Reduce echo with curtains and absorbing panels."}, {"q": "Ultrasonics", "tags": ["ultrasonic", "sonar"], "a": "Definition: Ultrasonics are sound waves with frequency above 20 kHz.\n\nKey points: Sound above 20 kHz. Made by piezoelectric or magnetostriction methods. Used in SONAR, scanning, cleaning, flaw detection."}, {"q": "Elasticity", "tags": ["elasticity", "young modulus", "స్థితిస్థాపకత"], "a": "Definition: Elasticity is the property of a body to regain its shape and size after the deforming force is removed.\n\nKey points: Hooke: stress ∝ strain. Young's Y = FL/AΔL; bulk K; rigidity η."}, {"q": "Surface tension", "tags": ["surface tension", "capillarity", "తలతన్యత"], "a": "Definition: Surface tension is the force per unit length acting along the free surface of a liquid.\n\nKey points: T = force/length. Capillary rise h = 2T cosθ / rρg."}, {"q": "Viscosity and Bernoulli", "tags": ["viscosity", "bernoulli", "stokes", "స్నిగ్ధత"], "a": "Definition: Viscosity is the property of a fluid that opposes relative motion between its layers.\n\nKey points: Stokes drag F = 6πηrv. Continuity A₁v₁ = A₂v₂. Bernoulli: P + ½ρv² + ρgh = constant."}, {"q": "Heat transfer", "tags": ["conduction", "convection", "radiation", "expansion", "ఉష్ణ"], "a": "Definition: Heat is energy transferred due to a temperature difference.\n\nKey points: Modes: conduction, convection, radiation. Q = KAΔθt/d. Expansion: β = 2α, γ = 3α."}, {"q": "Gas laws", "tags": ["gas law", "boyle", "charles", "ideal gas"], "a": "Definition: Boyle's law: at constant temperature, pressure is inversely proportional to volume. Charles's law: at constant pressure, volume is proportional to absolute temperature.\n\nKey points: Boyle PV constant; Charles V ∝ T; PV = nRT; Cp − Cv = R."}, {"q": "Thermodynamics", "tags": ["thermodynamics", "isothermal", "adiabatic", "carnot", "ఉష్ణగతిక"], "a": "Definition: Thermodynamics is the study of the relation between heat, work and internal energy.\n\nKey points: First law dQ = dU + dW. Isothermal: T constant. Adiabatic: PVᵞ constant. Carnot efficiency 1 − T₂/T₁ (kelvin)."}, {"q": "Current electricity", "tags": ["kirchhoff", "wheatstone", "resistivity", "విద్యుత్"], "a": "Definition: Electric current is the rate of flow of charge. Resistance is the opposition to that flow.\n\nKey points: R = ρl/A. Series R₁+R₂; parallel 1/R = 1/R₁+1/R₂. Kirchhoff: ΣI = 0 at a node, ΣV = 0 round a loop. Wheatstone balance P/Q = R/S."}, {"q": "Capacitors", "tags": ["capacitor", "capacitance", "coulomb"], "a": "Definition: Capacitance is the charge stored per unit potential difference.\n\nKey points: Coulomb F = kq₁q₂/r². C = Q/V = ε₀A/d. Energy ½CV²."}, {"q": "Magnetism and induction", "tags": ["magnetism", "faraday", "lenz", "transformer", "అయస్కాంత"], "a": "Definition: Electromagnetic induction is the production of emf when the magnetic flux linked with a circuit changes.\n\nKey points: Force F = BIl sinθ. Faraday emf = −N dΦ/dt; Lenz: opposes the change. Transformer Vs/Vp = Ns/Np."}, {"q": "Semiconductors", "tags": ["semiconductor", "diode", "transistor", "అర్ధవాహక"], "a": "Definition: A semiconductor is a material whose conductivity lies between that of a conductor and an insulator.\n\nKey points: n-type: electrons majority; p-type: holes. PN diode conducts in forward bias. Transistor: emitter, base, collector."}, {"q": "Photoelectric effect", "tags": ["photoelectric", "photon", "ఫోటో"], "a": "Definition: The photoelectric effect is the emission of electrons from a metal when light of high enough frequency falls on it.\n\nKey points: E = hf. Maximum KE = hf − work function. Used in solar cells and sensors."}, {"q": "Lasers and optical fibre", "tags": ["laser", "optical fibre", "total internal reflection"], "a": "Definition: A laser is a source of intense, coherent, monochromatic light. An optical fibre is a thin fibre that guides light.\n\nKey points: Laser needs population inversion and stimulated emission. Fibre works by total internal reflection; sin C = n₂/n₁."}, {"q": "Nuclear physics and radioactivity", "tags": ["nuclear", "radioactivity", "half life", "fission", "fusion"], "a": "Definition: Radioactivity is the spontaneous disintegration of unstable nuclei with emission of radiation.\n\nKey points: α, β, γ decay. N = N₀e^(−λt); half-life 0.693/λ. Fission splits heavy nuclei; fusion joins light ones."}, {"q": "Superconductivity and nanotechnology", "tags": ["superconductor", "meissner", "nanotechnology"], "a": "Definition: Superconductivity is the disappearance of electrical resistance below a critical temperature. Nanotechnology deals with materials of size 1 to 100 nm.\n\nKey points: Zero resistance below critical temperature; Meissner effect expels magnetic field. Nanomaterials: 1–100 nm."}, {"q": "Acceleration due to gravity", "tags": ["acceleration due to gravity", "due to gravity", "value of g", "గురుత్వ త్వరణం", "డ్యూ టు గ్రావిటీ"], "a": "Definition: Acceleration due to gravity (g) is the acceleration of a freely falling body caused by the Earth's gravitational pull.\n\nKey points: g ≈ 9.8 m/s², directed towards the centre of the Earth. g = GM/R². It decreases with height and depth, is greatest at the poles and least at the equator."}, {"q": "Work energy and power", "tags": ["kinetic", "potential energy", "power formula", "శక్తి"], "a": "Definition: Work is done when a force causes displacement. Energy is the capacity to do work. Power is the rate of doing work.\n\nKey points: W = F·s·cosθ. KE = ½mv². PE = mgh. Power = work/time (watt)."}, {"q": "Equations of motion", "tags": ["equations of motion", "velocity", "acceleration", "వేగం"], "a": "Definition: Equations of motion are relations between velocity, acceleration, displacement and time for uniform acceleration.\n\nKey points: v=u+at; s=ut+½at²; v²=u²+2as (constant acceleration)."}, {"q": "Light reflection and refraction", "tags": ["reflection", "refraction", "lens", "కాంతి"], "a": "Definition: Reflection is the bouncing back of light from a surface. Refraction is the bending of light when it passes into another medium.\n\nKey points: Angle of incidence = angle of reflection. Snell: n₁sin i = n₂sin r. Lens: 1/f = 1/v − 1/u."}, {"q": "Kinematics and Dynamics", "tags": ["kinematics and dynamics", "kinematics", "dynamics"], "a": "Definition: Kinematics describes motion; dynamics explains it using forces.\n\nTopics: Motion, Forces"}, {"q": "Newton's Laws of Motion", "tags": ["newton's laws of motion", "newton", "inertia"], "a": "Definition: Inertia; F=ma; every action has an equal and opposite reaction.\n\nTopics: Newton, Inertia"}, {"q": "Work, Energy and Power", "tags": ["work, energy and power", "collisions", "conservation laws", "work", "energy", "power"], "a": "Definition: Work is force times displacement, energy is capacity for work, power is work per time.\n\nTopics: Collisions, Conservation Laws"}, {"q": "Rotational Motion", "tags": ["rotational motion", "angular momentum", "rigid bodies"], "a": "Definition: Motion of a body about an axis.\n\nTopics: Angular Momentum, Rigid Bodies"}, {"q": "Gravitation", "tags": ["gravitation", "kepler's laws", "planetary motion"], "a": "Definition: Attraction between masses, F=Gm₁m₂/r².\n\nTopics: Kepler's Laws, Planetary Motion"}, {"q": "Fluid Dynamics and Oscillations", "tags": ["fluid dynamics and oscillations", "hydrodynamics", "fluid dynamics", "oscillations"], "a": "Definition: Study of moving fluids and periodic motion.\n\nTopics: Hydrodynamics, Waves"}, {"q": "Thermal Properties of Matter", "tags": ["thermal properties of matter", "expansion", "calorimetry"], "a": "Definition: How matter responds to heat. Q=mcΔT.\n\nTopics: Expansion, Calorimetry"}, {"q": "Laws of Thermodynamics", "tags": ["laws of thermodynamics", "zeroth law", "first law", "second law", "third law"], "a": "Definition: Zeroth: thermal equilibrium. First: energy conserved. Second: entropy of an isolated system never decreases. Third: entropy approaches a minimum at 0 K.\n\nTopics: Zeroth Law, First Law, Second Law, Third Law"}, {"q": "Heat Transfer", "tags": ["heat transfer", "conduction", "convection", "radiation"], "a": "Definition: Movement of heat due to temperature difference.\n\nTopics: Conduction, Convection, Radiation"}, {"q": "Kinetic Theory of Gases", "tags": ["kinetic theory of gases", "maxwell-boltzmann"], "a": "Definition: Gas behaviour explained by molecules in random motion.\n\nTopics: Maxwell-Boltzmann"}, {"q": "Statistical Mechanics", "tags": ["statistical mechanics", "microstates", "entropy", "partition function"], "a": "Definition: Links microscopic states to bulk properties. S=k ln W.\n\nTopics: Microstates, Entropy, Partition Function"}, {"q": "Phase Transitions", "tags": ["phase transitions", "critical phenomena", "low temperature physics"], "a": "Definition: Change of state, such as melting or boiling.\n\nTopics: Critical Phenomena, Low Temperature Physics"}, {"q": "Electrostatics", "tags": ["electrostatics", "coulomb's law", "electric field", "capacitance"], "a": "Definition: Study of charges at rest.\n\nTopics: Coulomb's Law, Electric Field, Capacitance"}, {"q": "Current Electricity and Magnetism", "tags": ["current electricity and magnetism", "biot-savart", "lorentz force", "current electricity", "magnetism"], "a": "Definition: Currents and their magnetic effects. F=q(E+v×B).\n\nTopics: Biot-Savart, Lorentz Force"}, {"q": "Electromagnetic Induction", "tags": ["electromagnetic induction", "faraday's law", "lenz's law", "ac circuits"], "a": "Definition: Emf produced by changing magnetic flux.\n\nTopics: Faraday's Law, Lenz's Law, AC Circuits"}, {"q": "Maxwell's Equations", "tags": ["maxwell's equations", "electromagnetic waves"], "a": "Definition: Four equations unifying electricity and magnetism.\n\nTopics: Electromagnetic Waves"}, {"q": "Ray Optics", "tags": ["ray optics", "lenses", "optical instruments"], "a": "Definition: Light treated as rays: reflection and refraction.\n\nTopics: Lenses, Optical Instruments"}, {"q": "Wave Optics", "tags": ["wave optics", "interference", "diffraction", "polarization"], "a": "Definition: Light treated as a wave.\n\nTopics: Interference, Diffraction, Polarization"}, {"q": "Dual Nature of Matter and Radiation", "tags": ["dual nature of matter and radiation", "de broglie", "dual nature of matter", "radiation"], "a": "Definition: Matter and light show both wave and particle behaviour. λ=h/p.\n\nTopics: de Broglie"}, {"q": "Atomic and Molecular Physics", "tags": ["atomic and molecular physics", "bohr model", "spectral series", "atomic", "molecular physics"], "a": "Definition: Structure and spectra of atoms and molecules.\n\nTopics: Bohr Model, Spectral Series"}, {"q": "Nuclear Physics", "tags": ["nuclear physics", "radioactivity", "fusion", "fission"], "a": "Definition: Study of the atomic nucleus.\n\nTopics: Radioactivity, Fusion, Fission"}, {"q": "Quantum Mechanics", "tags": ["quantum mechanics", "wavefunction", "schrodinger equation", "spin"], "a": "Definition: Physics of very small systems, described by probabilities.\n\nTopics: Wavefunction, Schrodinger Equation, Spin"}, {"q": "Special Relativity", "tags": ["special relativity", "time dilation", "mass-energy equivalence"], "a": "Definition: Physics at speeds near light. E=mc².\n\nTopics: Time Dilation, Mass-Energy Equivalence"}, {"q": "General Relativity", "tags": ["general relativity", "spacetime curvature", "gravitational waves"], "a": "Definition: Gravity is the curvature of spacetime.\n\nTopics: Spacetime Curvature, Gravitational Waves"}, {"q": "Solid State Physics", "tags": ["solid state physics", "crystal structures", "x-ray diffraction"], "a": "Definition: Study of solids and their crystals. Bragg: nλ=2d sinθ.\n\nTopics: Crystal Structures, X-ray Diffraction"}, {"q": "Band Theory of Solids", "tags": ["band theory of solids", "insulators", "energy bands"], "a": "Definition: Electron energy bands decide conductivity.\n\nTopics: Metals, Insulators, Energy Bands"}, {"q": "Semiconductor Devices", "tags": ["semiconductor devices", "diodes", "transistors", "solar cells"], "a": "Definition: Components made from semiconductors.\n\nTopics: Diodes, Transistors, Solar Cells"}, {"q": "Superconductivity and Magnetism", "tags": ["superconductivity and magnetism", "meissner effect", "bcs theory", "superconductivity", "magnetism"], "a": "Definition: Zero resistance below a critical temperature, and magnetic behaviour.\n\nTopics: Meissner Effect, BCS Theory"}, {"q": "Nanotechnology", "tags": ["nanotechnology", "quantum dots", "carbon nanostructures"], "a": "Definition: Engineering matter at 1 to 100 nm.\n\nTopics: Quantum Dots, Carbon Nanostructures"}, {"q": "Digital Electronics", "tags": ["digital electronics", "logic gates", "operational amplifiers"], "a": "Definition: Circuits using binary signals (AND, OR, NOT). Op-amps are analog amplifiers.\n\nTopics: Logic Gates, Operational Amplifiers"}, {"q": "Astrophysics and Cosmology", "tags": ["astrophysics and cosmology", "stellar evolution", "black holes", "big bang", "astrophysics", "cosmology"], "a": "Definition: Physics of stars and the universe.\n\nTopics: Stellar Evolution, Black Holes, Big Bang"}, {"q": "Particle Physics", "tags": ["particle physics", "standard model", "quarks", "higgs boson"], "a": "Definition: Study of fundamental particles.\n\nTopics: Standard Model, Quarks, Higgs Boson"}, {"q": "Plasma Physics", "tags": ["plasma physics", "magnetohydrodynamics", "fusion energy"], "a": "Definition: Study of ionised gas.\n\nTopics: Magnetohydrodynamics, Fusion Energy"}, {"q": "Biophysics and Medical Physics", "tags": ["biophysics and medical physics", "neural networks", "mri", "radiotherapy", "biophysics", "medical physics"], "a": "Definition: Physics applied to living systems and medicine.\n\nTopics: Neural Networks, MRI, Radiotherapy"}, {"q": "Computational Physics", "tags": ["computational physics", "simulations"], "a": "Definition: Solving physics problems by computer.\n\nTopics: Simulations"}, {"q": "Mathematical Methods", "tags": ["mathematical methods", "vector calculus"], "a": "Definition: Mathematical tools used in physics.\n\nTopics: Vector Calculus"}]}, {"id": "v6_chemistry", "name": "Chemistry", "icon": "⚗️", "desc": "47 topics", "entries": [{"q": "Atom and molecule", "tags": ["atom", "molecule", "పరమాణువు"], "a": "Definition: An atom is the smallest particle of an element; a molecule is two or more atoms bonded together."}, {"q": "Atomic number and mass number", "tags": ["atomic number", "mass number", "isotope"], "a": "Definition: Atomic number = protons; mass number = protons + neutrons. Isotopes have the same atomic number, different mass numbers."}, {"q": "Periodic table", "tags": ["periodic table", "ఆవర్తన"], "a": "Definition: Elements arranged by atomic number in 7 periods and 18 groups."}, {"q": "Chemical bonding", "tags": ["ionic bond", "covalent", "chemical bond"], "a": "Definition: Ionic: electrons transferred. Covalent: electrons shared. Metallic: sea of free electrons."}, {"q": "Mole concept", "tags": ["mole concept", "molarity", "avogadro"], "a": "Definition: A mole is 6.022×10²³ particles. Molarity = moles of solute / litres of solution."}, {"q": "Acids, bases and pH", "tags": ["acid", "alkali", "ph scale", "ph value", "ఆమ్లం", "క్షారం"], "a": "Definition: Acids give H⁺ and bases give OH⁻ in water (Arrhenius). pH = −log[H⁺]; 7 is neutral."}, {"q": "Oxidation and reduction", "tags": ["oxidation", "reduction", "redox"], "a": "Definition: Oxidation is loss of electrons; reduction is gain of electrons."}, {"q": "Electrolysis", "tags": ["electrolysis", "electrolyte", "విద్యుద్విశ్లేషణ"], "a": "Definition: Decomposition of an electrolyte by electric current. Faraday: mass deposited m = ZIt."}, {"q": "Corrosion", "tags": ["corrosion", "rusting", "తుప్పు"], "a": "Definition: Slow destruction of a metal by its environment. Prevented by paint, galvanising, cathodic protection."}, {"q": "Water hardness", "tags": ["hard water", "hardness of water"], "a": "Definition: Hardness is caused by calcium and magnesium salts. Removed by boiling (temporary), ion exchange or reverse osmosis."}, {"q": "Polymers", "tags": ["polymer", "plastics", "పాలిమర్"], "a": "Definition: Large molecules made of repeating monomers, e.g. polythene, PVC, nylon."}, {"q": "Organic chemistry basics", "tags": ["organic chemistry", "hydrocarbon", "alkane", "alkene"], "a": "Definition: Chemistry of carbon compounds. Alkanes CnH2n+2, alkenes CnH2n, alkynes CnH2n−2."}, {"q": "Atomic structure and quantum numbers", "tags": ["atomic structure", "quantum number", "orbital"], "a": "Definition / key points: Atoms have a nucleus and electrons. Quantum numbers: n, l, m, s."}, {"q": "Chemical equilibrium", "tags": ["equilibrium", "le chatelier"], "a": "Definition / key points: Forward and backward rates are equal. A disturbed system shifts to oppose the change."}, {"q": "Electrochemical cells and batteries", "tags": ["electrochemical", "galvanic", "battery"], "a": "Definition / key points: A cell converts chemical energy to electrical. Oxidation at anode, reduction at cathode."}, {"q": "Buffer solutions", "tags": ["buffer"], "a": "Definition / key points: A solution that resists change in pH, e.g. acetic acid with sodium acetate."}, {"q": "Catalysis", "tags": ["catalyst", "catalysis", "ఉత్ప్రేరకం"], "a": "Definition / key points: A catalyst changes reaction rate without being consumed."}, {"q": "Fuels and combustion", "tags": ["fuel", "combustion", "calorific", "ఇంధనం"], "a": "Definition / key points: A fuel releases heat on burning. Calorific value: heat per unit mass burnt."}, {"q": "Environmental chemistry", "tags": ["pollution", "greenhouse", "కాలుష్యం"], "a": "Definition / key points: Study of chemicals in the environment: air and water pollution, greenhouse effect, ozone depletion."}, {"q": "Foundations and Concepts", "tags": ["foundations and concepts", "stoichiometry", "molecules"], "a": "Definition: Stoichiometry relates the amounts of reactants and products.\n\nTopics: Stoichiometry, Atoms, Molecules"}, {"q": "Atomic Structure", "tags": ["atomic structure", "quantum numbers", "electronic configuration"], "a": "Definition: Arrangement of protons, neutrons and electrons.\n\nTopics: Quantum Numbers, Electronic Configuration"}, {"q": "States of Matter", "tags": ["states of matter", "gases", "solids", "liquid laws"], "a": "Definition: Physical forms of matter and their behaviour.\n\nTopics: Gases, Solids, Liquid Laws"}, {"q": "Chemical Bonding", "tags": ["chemical bonding", "ionic", "covalent", "hybridization", "vsepr"], "a": "Definition: Attraction holding atoms together.\n\nTopics: Ionic, Covalent, Hybridization, VSEPR"}, {"q": "Thermodynamics and Equilibrium", "tags": ["thermodynamics and equilibrium", "enthalpy", "ionic equilibrium", "thermodynamics", "equilibrium"], "a": "Definition: Energy changes in reactions and the state where rates balance.\n\nTopics: Enthalpy, Ionic Equilibrium"}, {"q": "Kinetics and Electrochemistry", "tags": ["kinetics and electrochemistry", "reaction rates", "batteries", "electrolysis", "kinetics", "electrochemistry"], "a": "Definition: Speed of reactions, and links between chemistry and electricity.\n\nTopics: Reaction Rates, Batteries, Electrolysis"}, {"q": "Solutions and Surface Chemistry", "tags": ["solutions and surface chemistry", "colloids", "catalysis", "adsorption", "solutions", "surface chemistry"], "a": "Definition: Mixtures and processes at surfaces.\n\nTopics: Colloids, Catalysis, Adsorption"}, {"q": "Periodic Classification", "tags": ["periodic classification", "periodic table", "elemental trends"], "a": "Definition: Arrangement of elements by atomic number.\n\nTopics: Periodic Table, Elemental Trends"}, {"q": "Block Elements", "tags": ["block elements", "s-block", "p-block", "d-block", "f-block"], "a": "Definition: Elements grouped by the orbital being filled.\n\nTopics: s-block, p-block, d-block, f-block"}, {"q": "Coordination Compounds", "tags": ["coordination compounds", "complex ions", "ligands"], "a": "Definition: A central metal ion bonded to ligands.\n\nTopics: Complex Ions, Ligands"}, {"q": "Metallurgy and Extraction", "tags": ["metallurgy and extraction", "ores", "refining", "metallurgy"], "a": "Definition: Obtaining and purifying metals from ores.\n\nTopics: Ores, Refining"}, {"q": "Bioinorganic Chemistry", "tags": ["bioinorganic chemistry", "metals in biological systems"], "a": "Definition: Role of metals in life, e.g. iron in haemoglobin.\n\nTopics: Metals in Biological Systems"}, {"q": "General Organic Chemistry", "tags": ["general organic chemistry", "nomenclature", "isomerism", "electronic effects"], "a": "Definition: Principles for naming and predicting carbon compounds.\n\nTopics: Nomenclature, Isomerism, Electronic Effects"}, {"q": "Hydrocarbons", "tags": ["hydrocarbons", "alkanes", "alkenes", "alkynes", "aromatics"], "a": "Definition: Compounds of only carbon and hydrogen.\n\nTopics: Alkanes, Alkenes, Alkynes, Aromatics"}, {"q": "Functional Groups", "tags": ["functional groups", "alcohols", "phenols", "aldehydes", "ketones", "carboxylic acids", "amines"], "a": "Definition: An atom group that decides a compound's reactions.\n\nTopics: Alcohols, Phenols, Aldehydes, Ketones, Carboxylic Acids, Amines"}, {"q": "Biomolecules and Polymers", "tags": ["biomolecules and polymers", "carbohydrates", "proteins", "dna", "rna", "plastics", "biomolecules", "polymers"], "a": "Definition: Large molecules of life and repeating-unit materials.\n\nTopics: Carbohydrates, Proteins, DNA, RNA, Plastics"}, {"q": "Chemistry in Everyday Life", "tags": ["chemistry in everyday life", "pharmaceuticals", "soaps", "food chemistry"], "a": "Definition: Chemicals used in medicines, cleaning and food.\n\nTopics: Pharmaceuticals, Soaps, Food Chemistry"}, {"q": "Qualitative and Quantitative Analysis", "tags": ["qualitative and quantitative analysis", "titration", "qualitative", "quantitative analysis"], "a": "Definition: Finding what is present and how much.\n\nTopics: Titration"}, {"q": "Separation Techniques", "tags": ["separation techniques", "chromatography", "distillation"], "a": "Definition: Methods of separating mixtures.\n\nTopics: Chromatography, Distillation, Extraction"}, {"q": "Spectroscopy", "tags": ["spectroscopy", "uv-vis", "infrared", "nmr", "mass spectrometry"], "a": "Definition: Study of how matter interacts with radiation; mass spectrometry measures mass to charge ratio.\n\nTopics: UV-Vis, Infrared, NMR, Mass Spectrometry"}, {"q": "Electroanalytical Methods", "tags": ["electroanalytical methods", "potentiometry", "voltammetry"], "a": "Definition: Analysis using electrical measurements.\n\nTopics: Potentiometry, Voltammetry"}, {"q": "Data Analysis", "tags": ["data analysis", "statistical chemistry"], "a": "Definition: Handling errors and statistics of measurements.\n\nTopics: Statistical Chemistry"}, {"q": "Nanochemistry", "tags": ["nanochemistry", "nanomaterials", "carbon nanotubes"], "a": "Definition: Chemistry at 1 to 100 nm.\n\nTopics: Nanomaterials, Carbon Nanotubes"}, {"q": "Green Chemistry", "tags": ["green chemistry", "sustainable processes", "waste reduction"], "a": "Definition: Designing processes that reduce hazards and waste.\n\nTopics: Sustainable Processes, Waste Reduction"}, {"q": "Biochemistry", "tags": ["biochemistry", "metabolic pathways", "enzyme kinetics"], "a": "Definition: Chemistry of living organisms.\n\nTopics: Metabolic Pathways, Enzyme Kinetics"}, {"q": "Nuclear and Radiochemistry", "tags": ["nuclear and radiochemistry", "isotopes", "nuclear reactions", "nuclear", "radiochemistry"], "a": "Definition: Chemistry of radioactive substances.\n\nTopics: Isotopes, Nuclear Reactions"}, {"q": "Materials Science", "tags": ["materials science", "smart materials", "semiconductors"], "a": "Definition: Link between structure and properties of materials.\n\nTopics: Smart Materials, Semiconductors"}, {"q": "Medicinal Chemistry", "tags": ["medicinal chemistry", "drug design", "pharmacokinetics"], "a": "Definition: Design of medicines and how the body handles them.\n\nTopics: Drug Design, Pharmacokinetics"}]}, {"id": "v4_python_full", "name": "Python (Diploma to B.Tech)", "icon": "🐍", "desc": "86 topics", "entries": [{"q": "Syntax and Indentation", "tags": ["syntax", "indentation"], "a": "Definition: Indentation marks code blocks.\n\nExample:\nif True:\n    print(\"in block\")"}, {"q": "Variables and Naming Rules", "tags": ["naming rules", "variables"], "a": "Definition: A variable is a name for a value; it starts with a letter or _ and is case-sensitive.\n\nExample:\ntotal_marks = 90"}, {"q": "Data Types", "tags": ["data types"], "a": "Definition: A type defines what a value is: int, float, str, bool.\n\nExample:\nprint(type(1), type(1.5), type(\"a\"), type(True))"}, {"q": "Type Casting", "tags": ["type casting", "int()", "str()", "float()"], "a": "Definition: Converting one type to another.\n\nExample:\nx = int(\"5\") + float(\"2.5\")"}, {"q": "Basic Operators", "tags": ["operators", "arithmetic", "logical"], "a": "Definition: Symbols that act on values.\n\nExample:\nprint(5 + 2, 5 // 2, True and not False)"}, {"q": "Input and Output", "tags": ["input", "print()", "f-string"], "a": "Definition: input() reads text; print() shows it.\n\nExample:\nname = input(\"Name: \")\nprint(f\"Hello {name}\")"}, {"q": "Conditional Statements", "tags": ["conditional", "if else", "elif"], "a": "Definition: Run code depending on a condition.\n\nExample:\nm = 40\nprint(\"pass\" if m >= 35 else \"fail\")"}, {"q": "For and While Loops", "tags": ["for loop", "while loop"], "a": "Definition: Loops repeat code.\n\nExample:\nfor i in range(3): print(i)\nn = 3\nwhile n > 0: n -= 1"}, {"q": "Loop Control break continue pass", "tags": ["break", "continue", "pass statement"], "a": "Definition: break exits, continue skips, pass does nothing.\n\nExample:\nfor i in range(5):\n    if i == 1: continue\n    if i == 3: break"}, {"q": "Match Case", "tags": ["match case", "match statement"], "a": "Definition: Pattern matching, Python 3.10+.\n\nExample:\nx = 2\nmatch x:\n    case 1: print(\"one\")\n    case _: print(\"other\")"}, {"q": "Nested Loops and Loop Else", "tags": ["nested loop", "loop else"], "a": "Definition: else runs if the loop ends without break.\n\nExample:\nfor i in range(2):\n    for j in range(2): print(i, j)\nelse:\n    print(\"done\")"}, {"q": "Lists", "tags": ["python list", "list methods", "slicing"], "a": "Definition: An ordered, changeable collection.\n\nExample:\na = [3, 1, 2]; a.append(4); a.sort(); print(a[1:3])"}, {"q": "Tuples", "tags": ["tuple", "packing", "unpacking"], "a": "Definition: An ordered, unchangeable collection.\n\nExample:\nt = 1, 2\na, b = t"}, {"q": "Dictionaries", "tags": ["dictionary", "dictionaries", "python dict"], "a": "Definition: Key and value pairs.\n\nExample:\nd = {\"a\": 1}\nprint(d.keys(), d.values(), d.get(\"b\", 0))"}, {"q": "Sets", "tags": ["python set", "venn", "union", "intersection"], "a": "Definition: An unordered collection of unique items.\n\nExample:\na, b = {1, 2}, {2, 3}\nprint(a | b, a & b, a - b)"}, {"q": "List Dict and Set Comprehensions", "tags": ["comprehension"], "a": "Definition: A short way to build collections.\n\nExample:\nprint([i*i for i in range(4)], {i: i for i in range(3)}, {i % 2 for i in range(5)})"}, {"q": "Function Definition", "tags": ["function definition", "def and return"], "a": "Definition: A reusable named block of code.\n\nExample:\ndef add(a, b):\n    return a + b"}, {"q": "Function Arguments", "tags": ["arguments", "positional", "keyword", "kwargs", "*args"], "a": "Definition: Values passed to a function.\n\nExample:\ndef f(a, b=2, *args, **kwargs): print(a, b, args, kwargs)\nf(1, 3, 4, x=5)"}, {"q": "Lambda Functions", "tags": ["lambda", "anonymous function"], "a": "Definition: A one-expression unnamed function.\n\nExample:\nsq = lambda x: x * x"}, {"q": "Decorators and Closures", "tags": ["decorator", "closure"], "a": "Definition: A closure remembers outer variables; a decorator wraps a function.\n\nExample:\ndef outer(fn):\n    def inner():\n        print(\"before\"); fn()\n    return inner"}, {"q": "Generators and yield", "tags": ["generator", "yield"], "a": "Definition: A function that produces values one at a time.\n\nExample:\ndef gen():\n    yield 1\n    yield 2"}, {"q": "Modules and Packages", "tags": ["modules", "packages", "import", "pip"], "a": "Definition: A module is a .py file; a package is a folder of modules.\n\nExample:\nimport math\n# pip install requests"}, {"q": "File IO", "tags": ["file i/o", "file handling", "open()", "read write"], "a": "Definition: Reading and writing files.\n\nExample:\nwith open(\"a.txt\", \"w\") as f: f.write(\"hi\")"}, {"q": "Working with CSV and JSON", "tags": ["csv", "json"], "a": "Definition: CSV is tabular text; JSON is structured text.\n\nExample:\nimport json\nprint(json.loads(json.dumps({\"a\": 1})))"}, {"q": "Error Handling", "tags": ["error handling", "try except", "finally"], "a": "Definition: Handling errors so the program does not crash.\n\nExample:\ntry:\n    x = int(\"7\")\nexcept ValueError:\n    print(\"bad\")\nelse:\n    print(x)\nfinally:\n    print(\"end\")"}, {"q": "Built-in Exceptions and Raising Errors", "tags": ["built-in exception", "raise"], "a": "Definition: raise signals an error such as ValueError.\n\nExample:\ndef check(a):\n    if a < 0: raise ValueError(\"negative\")"}, {"q": "Custom Exceptions", "tags": ["custom exception"], "a": "Definition: Your own exception class.\n\nExample:\nclass LowMarks(Exception):\n    pass"}, {"q": "Classes Objects and self", "tags": ["class and object", "classes", "self"], "a": "Definition: A class is a blueprint; an object is its instance; self is that instance.\n\nExample:\nclass Car:\n    def run(self): print(\"run\")\nCar().run()"}, {"q": "Constructors", "tags": ["constructor", "__init__"], "a": "Definition: __init__ sets up a new object.\n\nExample:\nclass P:\n    def __init__(self, n): self.n = n"}, {"q": "Inheritance and Polymorphism", "tags": ["inheritance", "polymorphism"], "a": "Definition: Reusing a parent class; one method name, different behaviour.\n\nExample:\nclass A:\n    def s(self): print(\"A\")\nclass B(A):\n    def s(self): print(\"B\")"}, {"q": "Encapsulation and Abstraction", "tags": ["encapsulation", "abstraction"], "a": "Definition: Keeping data inside a class and hiding details.\n\nExample:\nclass Bank:\n    def __init__(self): self.__bal = 0\n    def get(self): return self.__bal"}, {"q": "Dunder Methods", "tags": ["dunder", "magic method", "__str__", "__len__"], "a": "Definition: Special methods Python calls automatically.\n\nExample:\nclass Box:\n    def __len__(self): return 3\n    def __str__(self): return \"Box\""}, {"q": "Property Decorator", "tags": ["@property", "property decorator"], "a": "Definition: Lets a method be read like an attribute.\n\nExample:\nclass C:\n    @property\n    def area(self): return 10"}, {"q": "Iterators and Iterables", "tags": ["iterator", "iterable"], "a": "Definition: An iterable gives an iterator; next() fetches items.\n\nExample:\nit = iter([1, 2]); print(next(it))"}, {"q": "Context Managers", "tags": ["context manager", "__enter__", "__exit__"], "a": "Definition: Sets up and cleans up around a with block.\n\nExample:\nclass M:\n    def __enter__(self): return self\n    def __exit__(self, *a): pass"}, {"q": "Multithreading vs Multiprocessing", "tags": ["multithreading", "multiprocessing", "gil"], "a": "Definition: Threads share memory (good for I/O); processes have separate memory (good for CPU work).\n\nExample:\nimport threading, multiprocessing"}, {"q": "Asynchronous Programming", "tags": ["asyncio", "async", "await"], "a": "Definition: Running waiting tasks cooperatively.\n\nExample:\nimport asyncio\nasync def main(): await asyncio.sleep(1)\nasyncio.run(main())"}, {"q": "Memory Management and Garbage Collection", "tags": ["memory management", "garbage collection"], "a": "Definition: Python frees unused objects by reference counting and a cycle collector.\n\nExample:\nimport gc\ngc.collect()"}, {"q": "Type Hinting and Annotations", "tags": ["type hint", "annotation", "typing"], "a": "Definition: Optional notes of expected types.\n\nExample:\ndef add(a: int, b: int) -> int: return a + b"}, {"q": "Core Modules os sys math datetime", "tags": ["os module", "sys module", "math module", "datetime"], "a": "Definition: Standard library modules.\n\nExample:\nimport os, sys, math, datetime\nprint(os.getcwd(), sys.version, math.pi, datetime.date.today())"}, {"q": "Regular Expressions and collections", "tags": ["regular expression", "regex", "collections", "counter", "deque"], "a": "Definition: re matches text patterns; collections has extra containers.\n\nExample:\nfrom collections import Counter\nprint(Counter(\"banana\"))"}, {"q": "Virtual Environments", "tags": ["virtual environment", "venv", "pipenv", "poetry"], "a": "Definition: A separate set of packages for one project.\n\nExample:\n# python -m venv env"}, {"q": "Version Control Git and GitHub", "tags": ["git", "github", "version control"], "a": "Definition: Git tracks changes; GitHub hosts repositories.\n\nExample:\n# git init ; git add . ; git commit -m \"first\" ; git push"}, {"q": "Unit Testing and Debugging", "tags": ["unit test", "unittest", "debugging", "pdb"], "a": "Definition: Testing small parts and finding bugs.\n\nExample:\nassert 2 + 2 == 4\n# import pdb; pdb.set_trace()"}, {"q": "Data Science Libraries", "tags": ["data science", "numpy", "pandas", "matplotlib", "seaborn"], "a": "Definition: NumPy: arrays. Pandas: tables. Matplotlib and Seaborn: charts.\n\nExample:\nimport numpy as np, pandas as pd"}, {"q": "Web Development Frameworks", "tags": ["web development", "django", "flask", "fastapi"], "a": "Definition: Django is full-featured, Flask is small, FastAPI is for APIs.\n\nExample:\nfrom flask import Flask\napp = Flask(__name__)"}, {"q": "AI and Machine Learning Libraries", "tags": ["machine learning", "scikit", "tensorflow", "pytorch"], "a": "Definition: Scikit-learn for classic ML; TensorFlow and PyTorch for deep learning.\n\nExample:\nfrom sklearn.linear_model import LinearRegression"}, {"q": "Automation Testing and Web Scraping", "tags": ["automation", "selenium", "pytest", "web scraping", "beautifulsoup"], "a": "Definition: Selenium drives browsers, PyTest runs tests, Bs4 reads HTML.\n\nExample:\nfrom bs4 import BeautifulSoup"}, {"q": "Python introduction", "tags": ["what is python", "పైథాన్ అంటే"], "a": "print(\"Hello\")  # interpreted, dynamically typed"}, {"q": "Variables and data types", "tags": ["data types", "variable"], "a": "a, b, c, d = 5, 2.5, \"hi\", True\nprint(type(a), int(\"10\"))"}, {"q": "Operators", "tags": ["python operator"], "a": "print(7/2, 7//2, 7%2, 2**3, 3 in [1,3])"}, {"q": "Input and output", "tags": ["input(", "f-string", "python input"], "a": "n = input(\"Name: \")\nprint(f\"Hi {n}\")"}, {"q": "If else conditions", "tags": ["if else", "elif"], "a": "x = 5\nprint(\"pos\" if x > 0 else \"zero\" if x == 0 else \"neg\")"}, {"q": "Loops", "tags": ["for loop", "while loop", "break continue"], "a": "for i in range(1, 6):\n    if i == 4: break\n    print(i)"}, {"q": "Strings", "tags": ["python string", "slicing"], "a": "s = \"python\"\nprint(s[0:3], s[::-1], s.upper())"}, {"q": "Lists and comprehension", "tags": ["python list", "comprehension"], "a": "a = [3, 1, 2]\na.append(4); a.sort()\nprint([x*x for x in a if x % 2 == 0])"}, {"q": "Tuples and sets", "tags": ["tuple", "python set"], "a": "t = (1, 2)\nprint({1,2,3} & {2,3,4}, t[0])"}, {"q": "Dictionaries", "tags": ["dictionary", "python dict"], "a": "d = {\"a\": 1}\nd[\"b\"] = 2\nfor k, v in d.items(): print(k, v)"}, {"q": "Functions and arguments", "tags": ["python function", "args", "kwargs"], "a": "def f(a, b=2, *args, **kwargs):\n    return a + b + sum(args)"}, {"q": "Lambda map filter", "tags": ["lambda", "map filter"], "a": "print(list(map(lambda x: x*2, filter(lambda x: x>1, [1,2,3]))))"}, {"q": "Recursion", "tags": ["recursion", "factorial"], "a": "def fact(n):\n    return 1 if n <= 1 else n * fact(n-1)"}, {"q": "Modules and pip", "tags": ["python module", "pip", "virtual environment"], "a": "import math\nprint(math.sqrt(16))\n# python -m venv env ; pip install numpy"}, {"q": "File handling", "tags": ["file handling", "python file"], "a": "with open(\"a.txt\", \"w\") as f: f.write(\"hi\")\nwith open(\"a.txt\") as f: print(f.read())"}, {"q": "Exception handling", "tags": ["exception", "try except"], "a": "try:\n    1/0\nexcept ZeroDivisionError as e:\n    print(e)\nfinally:\n    print(\"done\")"}, {"q": "Classes and objects", "tags": ["python class", "object", "constructor", "oop"], "a": "class Student:\n    def __init__(self, name): self.name = name\n    def show(self): print(self.name)\nStudent(\"Ravi\").show()"}, {"q": "Inheritance and polymorphism", "tags": ["inheritance", "polymorphism"], "a": "class A:\n    def hi(self): return \"A\"\nclass B(A):\n    def hi(self): return \"B+\" + super().hi()"}, {"q": "Encapsulation and abstraction", "tags": ["encapsulation", "abstraction", "abstract class"], "a": "from abc import ABC, abstractmethod\nclass Shape(ABC):\n    @abstractmethod\n    def area(self): ...\n# self.__x is a name-mangled private attribute"}, {"q": "Iterators and generators", "tags": ["iterator", "generator", "yield"], "a": "def count(n):\n    for i in range(n): yield i\nprint(list(count(3)))"}, {"q": "Decorators", "tags": ["decorator"], "a": "def log(fn):\n    def w(*a):\n        print(fn.__name__); return fn(*a)\n    return w"}, {"q": "Regular expressions", "tags": ["regex", "regular expression"], "a": "import re\nprint(re.findall(r\"\\d+\", \"a12b3\"))"}, {"q": "Multithreading", "tags": ["thread", "multiprocessing"], "a": "import threading\nt = threading.Thread(target=print, args=(\"run\",))\nt.start(); t.join()\n# use multiprocessing for CPU-heavy work"}, {"q": "Database with SQLite", "tags": ["sqlite", "database connection"], "a": "import sqlite3\nc = sqlite3.connect(\":memory:\")\nc.execute(\"create table s(name text)\")\nc.execute(\"insert into s values (?)\", (\"Ravi\",))"}, {"q": "Stack and queue", "tags": ["stack", "queue"], "a": "from collections import deque\nst = [1]; st.append(2); st.pop()\nq = deque([1]); q.append(2); q.popleft()"}, {"q": "Linked list", "tags": ["linked list"], "a": "class Node:\n    def __init__(self, v, nxt=None): self.v, self.next = v, nxt\nhead = Node(1, Node(2))"}, {"q": "Binary search", "tags": ["binary search", "searching"], "a": "def bs(a, x):\n    lo, hi = 0, len(a)-1\n    while lo <= hi:\n        m = (lo+hi)//2\n        if a[m] == x: return m\n        if a[m] < x: lo = m+1\n        else: hi = m-1\n    return -1"}, {"q": "Sorting algorithms", "tags": ["sorting", "bubble sort", "quick sort"], "a": "def qs(a):\n    if len(a) < 2: return a\n    p, r = a[0], a[1:]\n    return qs([x for x in r if x < p]) + [p] + qs([x for x in r if x >= p])\n# average O(n log n), worst O(n^2)"}, {"q": "Trees and graphs", "tags": ["binary tree", "graph", "bfs", "dfs"], "a": "g = {1:[2,3], 2:[], 3:[]}\ndef dfs(n, seen):\n    seen.add(n)\n    for m in g[n]:\n        if m not in seen: dfs(m, seen)"}, {"q": "NumPy", "tags": ["numpy"], "a": "import numpy as np\na = np.arange(6).reshape(2,3)\nprint(a.mean(), a.T)"}, {"q": "Pandas", "tags": ["pandas", "dataframe"], "a": "import pandas as pd\ndf = pd.DataFrame({\"m\":[50,90]})\nprint(df[df.m > 60], df.describe())"}, {"q": "Matplotlib", "tags": ["matplotlib", "plot graph"], "a": "import matplotlib.pyplot as plt\nplt.plot([1,2,3],[1,4,9]); plt.show()"}, {"q": "Tkinter GUI", "tags": ["tkinter", "gui"], "a": "import tkinter as tk\nr = tk.Tk(); tk.Button(r, text=\"OK\").pack(); r.mainloop()"}, {"q": "Flask web app", "tags": ["flask", "web development"], "a": "from flask import Flask\napp = Flask(__name__)\n@app.route(\"/\")\ndef home(): return \"Hello\""}, {"q": "Machine learning basics", "tags": ["machine learning", "scikit", "sklearn"], "a": "from sklearn.linear_model import LinearRegression\nm = LinearRegression().fit([[1],[2]], [2,4])\nprint(m.predict([[3]]))"}, {"q": "Global and local scope", "tags": ["global variable", "local variable", "scope"], "a": "A local name lives inside a function; a global name lives at module level. Use global x to reassign it."}, {"q": "Shallow and deep copy", "tags": ["shallow copy", "deep copy"], "a": "copy.copy copies the outer object; copy.deepcopy also copies nested objects."}, {"q": "JSON and CSV", "tags": ["json", "csv"], "a": "json.dumps / json.loads convert objects and text. csv.reader reads rows."}]}, {"id": "v2_english", "name": "English", "icon": "🔤", "desc": "11 topics", "entries": [{"q": "Tenses in English", "tags": ["tense", "tenses"], "a": "Present, past and future, each simple, continuous, perfect and perfect continuous (12). Eg: I write, I am writing, I have written, I have been writing."}, {"q": "Parts of speech", "tags": ["parts of speech", "noun", "pronoun", "adjective", "adverb"], "a": "Noun, pronoun, verb, adjective, adverb, preposition, conjunction, interjection."}, {"q": "Active and passive voice", "tags": ["passive", "active voice"], "a": "Object becomes subject + be + past participle. Ravi writes a letter → A letter is written by Ravi."}, {"q": "Direct and indirect speech", "tags": ["indirect speech", "direct speech", "reported speech"], "a": "He said, \"I am busy.\" → He said that he was busy. Tense usually moves one step back."}, {"q": "Articles", "tags": ["articles", "a an the"], "a": "Definition / key points: A, an and the. \"An\" comes before a vowel sound."}, {"q": "Prepositions", "tags": ["preposition"], "a": "Definition / key points: A word showing relation of position or time: in, on, at, by, for."}, {"q": "Conjunctions", "tags": ["conjunction"], "a": "Definition / key points: A word joining words or clauses: and, but, because, although."}, {"q": "Synonyms and antonyms", "tags": ["synonym", "antonym"], "a": "Definition / key points: Synonyms have similar meanings; antonyms have opposite meanings."}, {"q": "Letter writing", "tags": ["letter writing", "leave letter"], "a": "Definition / key points: Formal letter: sender, date, receiver, subject, salutation, body, closing, signature."}, {"q": "Email writing", "tags": ["email writing"], "a": "Definition / key points: Clear subject, greeting, short purpose, request, closing, name."}, {"q": "Resume and interview", "tags": ["resume", "interview", "self introduction"], "a": "Definition / key points: Introduction: name, education, skills, project, goal."}]}
+    ];
+
+    function openOfflineDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('IndexedDB not supported'));
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            const store = db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+            store.createIndex('packId', 'packId', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveSelectedPacksToIDB(selectedIds, onProgress) {
+      const db = await openOfflineDB();
+      // Clear previous entries so user selection stays clean & exact
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+
+      const chosenPacks = SUBJECT_PACKS.filter((p) => selectedIds.includes(p.id));
+      let totalItems = chosenPacks.reduce((sum, p) => sum + p.entries.length, 0);
+      let processed = 0;
+
+      for (const pack of chosenPacks) {
+        if (onProgress) onProgress(Math.round((processed / Math.max(1, totalItems)) * 100), `Downloading ${pack.name}...`);
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          pack.entries.forEach((entry, idx) => {
+            store.put({
+              id: `${pack.id}_${idx}`,
+              packId: pack.id,
+              packName: pack.name,
+              q: entry.q,
+              tags: entry.tags,
+              a: entry.a
+            });
+          });
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        processed += pack.entries.length;
+        if (onProgress) onProgress(Math.round((processed / Math.max(1, totalItems)) * 100), `Saved ${pack.name}`);
+        // Small visual pause so progress bar animates smoothly
+        await new Promise((r) => setTimeout(r, 180));
+      }
+
+      db.close();
+      localStorage.setItem('randy_offline_packs_v9', JSON.stringify(selectedIds));
+      localStorage.setItem('randy_onboarding_done_v9', 'true');
+      localStorage.setItem('randy_offline_count', String(totalItems));
+    }
+
+    async function loadAllEntriesFromIDB() {
+      try {
+        const db = await openOfflineDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).getAll();
+          req.onsuccess = () => {
+            db.close();
+            resolve(req.result || []);
+          };
+          req.onerror = () => {
+            db.close();
+            reject(req.error);
+          };
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function tokenizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/[^\w\s\u0C00-\u0C7F=+-]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 1);
+    }
+
+    async function searchOfflinePacks(query) {
+      const entries = await loadAllEntriesFromIDB();
+      if (!entries.length) return null;
+
+      const qLower = query.toLowerCase();
+      const qTokens = tokenizeText(query);
+      if (!qTokens.length) return null;
+
+      let best = null;
+      let bestScore = 0;
+      const related = [];
+
+      for (const entry of entries) {
+        let score = 0;
+        const haystack = `${entry.q} ${(entry.tags || []).join(' ')} ${entry.a}`.toLowerCase();
+
+        for (const tag of (entry.tags || [])) {
+          const t = tag.toLowerCase();
+          if (qLower.includes(t)) score += 5;
+        }
+        for (const tok of qTokens) {
+          if (entry.q.toLowerCase().includes(tok)) score += 3;
+          else if ((entry.tags || []).some((t) => t.toLowerCase().includes(tok))) score += 2.5;
+          else if (haystack.includes(tok)) score += 1;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = entry;
+        }
+        if (score >= 2.5) related.push({ entry, score });
+      }
+
+      if (!best || bestScore < 2) return null;
+
+      related.sort((a, b) => b.score - a.score);
+      const others = related.filter((r) => r.entry.id !== best.id).slice(0, 2).map((r) => r.entry.q);
+      let reply = `[Offline • ${best.packName}]\n${best.a}`;
+      if (others.length) {
+        reply += `\n\nRelated offline topics: ${others.join(' • ')}`;
+      }
+      return reply;
+    }
+
+    // =========================================================
+    // 2. CORE RANDY AI STATE & UI
+    // =========================================================
+    const state = {
+      alwaysOn: false,
+      isRecognizing: false,
+      isStarting: false,
+      isSpeaking: false,
+      commandMode: false,
+      commandTimeoutId: null,
+      recognitionLang: 'en-IN',
+      speechRate: 1.0,
+      speechPitch: 1.0,
+      selectedVoiceURI: '',
+      voices: [],
+      useGemini: localStorage.getItem('randy_use_gemini') === null ? false : localStorage.getItem('randy_use_gemini') === 'true',
+      geminiKey: localStorage.getItem('randy_gemini_key') || '',
+      recognition: null,
+      speechSupported: 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window
+    };
+
+    const el = {
+      onboardingOverlay: document.getElementById('onboardingOverlay'),
+      closeOnboardingBtn: document.getElementById('closeOnboardingBtn'),
+      packGrid: document.getElementById('packGrid'),
+      selectedCountLabel: document.getElementById('selectedCountLabel'),
+      selectAllPacksBtn: document.getElementById('selectAllPacksBtn'),
+      clearAllPacksBtn: document.getElementById('clearAllPacksBtn'),
+      downloadProgressWrap: document.getElementById('downloadProgressWrap'),
+      downloadStatusText: document.getElementById('downloadStatusText'),
+      downloadPercentText: document.getElementById('downloadPercentText'),
+      downloadProgressBar: document.getElementById('downloadProgressBar'),
+      downloadPacksBtn: document.getElementById('downloadPacksBtn'),
+      skipOnboardingBtn: document.getElementById('skipOnboardingBtn'),
+      offlinePackSummary: document.getElementById('offlinePackSummary'),
+      settingsPackStatus: document.getElementById('settingsPackStatus'),
+      managePacksBtn: document.getElementById('managePacksBtn'),
+
+      alwaysOnBtn: document.getElementById('alwaysOnBtn'),
+      alwaysOnDot: document.getElementById('alwaysOnDot'),
+      alwaysOnLabel: document.getElementById('alwaysOnLabel'),
+      engineBadge: document.getElementById('engineBadge'),
+      orbButton: document.getElementById('orbButton'),
+      orbLabel: document.getElementById('orbLabel'),
+      outerRing: document.getElementById('outerRing'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      equalizer: document.getElementById('equalizer'),
+      liveTranscript: document.getElementById('liveTranscript'),
+      chatContainer: document.getElementById('chatContainer'),
+      chatForm: document.getElementById('chatForm'),
+      textInput: document.getElementById('textInput'),
+      testWakeBtn: document.getElementById('testWakeBtn'),
+      stopVoiceBtn: document.getElementById('stopVoiceBtn'),
+      clearChatBtn: document.getElementById('clearChatBtn'),
+      langQuickBtn: document.getElementById('langQuickBtn'),
+      langQuickLabel: document.getElementById('langQuickLabel'),
+      settingsBtn: document.getElementById('settingsBtn'),
+      settingsModal: document.getElementById('settingsModal'),
+      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+      recLangSelect: document.getElementById('recLangSelect'),
+      voiceSelect: document.getElementById('voiceSelect'),
+      rateSlider: document.getElementById('rateSlider'),
+      pitchSlider: document.getElementById('pitchSlider'),
+      rateVal: document.getElementById('rateVal'),
+      pitchVal: document.getElementById('pitchVal'),
+      geminiToggle: document.getElementById('geminiToggle'),
+      geminiKeyInput: document.getElementById('geminiKeyInput'),
+      testVoiceBtn: document.getElementById('testVoiceBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    function renderPackCards() {
+      let savedIds;
+      try {
+        savedIds = JSON.parse(localStorage.getItem('randy_offline_packs_v9') || 'null');
+      } catch (e) {
+        savedIds = null;
+      }
+      const defaultSelected = Array.isArray(savedIds) ? savedIds : SUBJECT_PACKS.map((p) => p.id);
+
+      el.packGrid.innerHTML = '';
+      SUBJECT_PACKS.forEach((pack) => {
+        const checked = defaultSelected.includes(pack.id) ? 'checked' : '';
+        const label = document.createElement('label');
+        label.className = 'pack-card cursor-pointer block';
+        label.innerHTML = `
+          <input type="checkbox" value="${pack.id}" class="sr-only pack-checkbox" ${checked} />
+          <div class="pack-card-inner h-full rounded-2xl border border-slate-700/80 bg-slate-950/75 hover:border-cyan-500/50 p-3.5 transition flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700/70 flex items-center justify-center text-lg shrink-0">${pack.icon}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-white truncate">${pack.name}</h3>
+                <span class="pack-check w-5 h-5 rounded-md border border-slate-600 flex items-center justify-center text-[11px] font-bold text-transparent transition shrink-0">✓</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">${pack.desc}</p>
+              <span class="inline-block mt-1.5 text-[10px] font-medium text-cyan-300/90">${pack.entries.length} core topics</span>
+            </div>
+          </div>
+        `;
+        el.packGrid.appendChild(label);
+      });
+
+      el.packGrid.querySelectorAll('.pack-checkbox').forEach((cb) => {
+        cb.addEventListener('change', updateSelectedCount);
+      });
+      updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+      const count = el.packGrid.querySelectorAll('.pack-checkbox:checked').length;
+      el.selectedCountLabel.textContent = `${count} subject${count === 1 ? '' : 's'} selected`;
+    }
+
+    function updatePackStatusLabels() {
+      let savedIds = [];
+      try {
+        savedIds = JSON.parse(localStorage.getItem('randy_offline_packs_v9') || '[]');
+      } catch (e) {}
+      const count = parseInt(localStorage.getItem('randy_offline_count') || '0', 10);
+      if (savedIds.length > 0 && count > 0) {
+        el.settingsPackStatus.textContent = `${savedIds.length} packs • ${count} topics saved offline`;
+        el.offlinePackSummary.textContent = `${savedIds.length} offline packs ready • 18s follow-up`;
+      } else {
+        el.settingsPackStatus.textContent = 'No offline packs downloaded yet';
+        el.offlinePackSummary.textContent = '18s back-and-forth follow-up • No generic filler';
+      }
+    }
+
+    function openOnboarding(isManaging = false) {
+      renderPackCards();
+      el.downloadProgressWrap.classList.add('hidden');
+      el.downloadProgressBar.style.width = '0%';
+      el.downloadPercentText.textContent = '0%';
+      el.downloadPacksBtn.disabled = false;
+      el.closeOnboardingBtn.classList.toggle('hidden', !isManaging);
+      el.skipOnboardingBtn.textContent = isManaging ? 'Cancel' : 'Skip for Now';
+      el.onboardingOverlay.classList.remove('hidden');
+      el.onboardingOverlay.classList.add('flex');
+    }
+
+    function closeOnboarding() {
+      el.onboardingOverlay.classList.add('hidden');
+      el.onboardingOverlay.classList.remove('flex');
+    }
+
+    el.selectAllPacksBtn.addEventListener('click', () => {
+      el.packGrid.querySelectorAll('.pack-checkbox').forEach((cb) => cb.checked = true);
+      updateSelectedCount();
+    });
+
+    el.clearAllPacksBtn.addEventListener('click', () => {
+      el.packGrid.querySelectorAll('.pack-checkbox').forEach((cb) => cb.checked = false);
+      updateSelectedCount();
+    });
+
+    el.downloadPacksBtn.addEventListener('click', async () => {
+      const selectedIds = Array.from(el.packGrid.querySelectorAll('.pack-checkbox:checked')).map((cb) => cb.value);
+      if (!selectedIds.length) {
+        showToast('Select at least 1 subject pack');
+        return;
+      }
+      el.downloadPacksBtn.disabled = true;
+      el.downloadProgressWrap.classList.remove('hidden');
+      try {
+        await saveSelectedPacksToIDB(selectedIds, (pct, status) => {
+          el.downloadProgressBar.style.width = `${pct}%`;
+          el.downloadPercentText.textContent = `${pct}%`;
+          el.downloadStatusText.textContent = status;
+        });
+        el.downloadStatusText.textContent = 'Offline packs ready!';
+        updatePackStatusLabels();
+        showToast(`${selectedIds.length} offline packs saved`);
+        setTimeout(closeOnboarding, 450);
+      } catch (err) {
+        el.downloadStatusText.textContent = 'Could not save to IndexedDB.';
+        el.downloadPacksBtn.disabled = false;
+        showToast('Storage error');
+      }
+    });
+
+    el.skipOnboardingBtn.addEventListener('click', () => {
+      localStorage.setItem('randy_onboarding_done_v9', 'true');
+      closeOnboarding();
+    });
+    el.closeOnboardingBtn.addEventListener('click', closeOnboarding);
+    el.managePacksBtn.addEventListener('click', () => {
+      el.settingsModal.classList.add('hidden');
+      el.settingsModal.classList.remove('flex');
+      openOnboarding(true);
+    });
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('opacity-0');
+      setTimeout(() => el.toast.classList.add('opacity-0'), 2200);
+    }
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(1120, now + 0.16);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } catch (e) {}
+    }
+
+    function updateVisualState(mode, customText = '') {
+      el.orbButton.classList.remove('orb-idle', 'orb-standby', 'orb-listening', 'orb-thinking', 'orb-speaking');
+      el.outerRing.classList.remove('ring-thinking');
+      el.equalizer.classList.remove('eq-active');
+      el.statusDot.className = 'w-2 h-2 rounded-full';
+
+      if (mode === 'standby') {
+        el.orbButton.classList.add('orb-standby');
+        el.statusDot.classList.add('bg-indigo-400', 'animate-pulse');
+        el.orbLabel.textContent = 'Hey Randy';
+        el.statusText.textContent = customText || "Say 'Hey Randy'...";
+      } else if (mode === 'listening') {
+        el.orbButton.classList.add('orb-listening');
+        el.equalizer.classList.add('eq-active');
+        el.statusDot.classList.add('bg-cyan-400', 'animate-ping');
+        el.orbLabel.textContent = 'Listening';
+        el.statusText.textContent = customText || 'Listening...';
+      } else if (mode === 'thinking') {
+        el.orbButton.classList.add('orb-thinking');
+        el.outerRing.classList.add('ring-thinking');
+        el.statusDot.classList.add('bg-purple-400', 'animate-pulse');
+        el.orbLabel.textContent = 'Thinking';
+        el.statusText.textContent = customText || 'Thinking...';
+      } else if (mode === 'speaking') {
+        el.orbButton.classList.add('orb-speaking');
+        el.equalizer.classList.add('eq-active');
+        el.statusDot.classList.add('bg-blue-400', 'animate-pulse');
+        el.orbLabel.textContent = 'Speaking';
+        el.statusText.textContent = customText || 'Speaking...';
+      } else {
+        el.orbButton.classList.add('orb-idle');
+        el.statusDot.classList.add('bg-slate-500');
+        el.orbLabel.textContent = 'Start Mic';
+        el.statusText.textContent = customText || 'Tap Orb to Enable Always-On Mic';
+      }
+
+      if (state.alwaysOn) {
+        el.alwaysOnDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        el.alwaysOnLabel.textContent = 'Mic Always-On';
+      } else {
+        el.alwaysOnDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        el.alwaysOnLabel.textContent = 'Enable Always-On Mic';
+      }
+    }
+
+    function updateEngineBadge() {
+      if (state.useGemini && navigator.onLine) {
+        el.engineBadge.textContent = 'Gemini Live';
+        el.engineBadge.className = 'text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40';
+      } else {
+        el.engineBadge.textContent = 'Offline Packs';
+        el.engineBadge.className = 'text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      }
+    }
+
+    function isTelugu(text) {
+      return /[\u0C00-\u0C7F]/.test(text);
+    }
+
+    function appendMessage(sender, text, isCode = false) {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const row = document.createElement('div');
+      const isUser = sender === 'user';
+      row.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = isUser
+        ? 'max-w-[85%] bg-cyan-500/20 border border-cyan-500/35 text-cyan-50 rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm'
+        : 'max-w-[92%] bg-slate-800/85 border border-slate-700/80 text-slate-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm';
+
+      const meta = document.createElement('div');
+      meta.className = 'flex items-center justify-between gap-3 mb-1.5';
+      meta.innerHTML = isUser
+        ? `<span class="text-[10px] font-semibold text-cyan-300">YOU</span><span class="text-[10px] text-slate-400">${time}</span>`
+        : `<span class="text-[11px] font-bold text-cyan-400">RANDY</span><span class="text-[10px] text-slate-400">${time}</span>`;
+      bubble.appendChild(meta);
+
+      if (isCode) {
+        const pre = document.createElement('pre');
+        pre.className = 'font-mono text-xs bg-slate-950/90 border border-slate-700/70 rounded-xl p-3 overflow-x-auto text-emerald-300';
+        pre.textContent = text;
+        bubble.appendChild(pre);
+      } else {
+        const body = document.createElement('div');
+        body.className = 'leading-relaxed whitespace-pre-wrap text-[13.5px]';
+        body.textContent = text;
+        bubble.appendChild(body);
+      }
+
+      if (!isUser) {
+        const actions = document.createElement('div');
+        actions.className = 'mt-2 pt-2 border-t border-slate-700/50 flex items-center gap-3';
+
+        const replayBtn = document.createElement('button');
+        replayBtn.className = 'text-[11px] text-cyan-300 hover:text-cyan-200';
+        replayBtn.textContent = '🔊 Replay';
+        replayBtn.onclick = () => speakText(isCode ? 'Python snippet ready.' : text);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'text-[11px] text-slate-400 hover:text-white';
+        copyBtn.textContent = '📋 Copy';
+        copyBtn.onclick = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Copied');
+        };
+
+        actions.appendChild(replayBtn);
+        actions.appendChild(copyBtn);
+        bubble.appendChild(actions);
+      }
+
+      row.appendChild(bubble);
+      el.chatContainer.appendChild(row);
+      el.chatContainer.scrollTop = el.chatContainer.scrollHeight;
+    }
+
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) return;
+      state.voices = window.speechSynthesis.getVoices();
+      const current = el.voiceSelect.value;
+      el.voiceSelect.innerHTML = '<option value="">Auto</option>';
+      state.voices.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        el.voiceSelect.appendChild(opt);
+      });
+      if (current) el.voiceSelect.value = current;
+    }
+
+    if ('speechSynthesis' in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    function speakText(text, onEndCallback = null) {
+      if (!('speechSynthesis' in window)) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      state.isSpeaking = true;
+      updateVisualState('speaking');
+
+      if (state.recognition && state.isRecognizing) {
+        try { state.recognition.stop(); } catch (e) {}
+      }
+
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = state.speechRate;
+      u.pitch = state.speechPitch;
+      const te = isTelugu(text);
+      u.lang = te ? 'te-IN' : 'en-IN';
+
+      if (state.selectedVoiceURI) {
+        const found = state.voices.find((v) => v.voiceURI === state.selectedVoiceURI);
+        if (found) u.voice = found;
+      } else {
+        const pref = state.voices.find((v) => te ? v.lang.startsWith('te') : v.lang === 'en-IN' || v.lang.startsWith('en'));
+        if (pref) u.voice = pref;
+      }
+
+      const done = () => {
+        state.isSpeaking = false;
+        if (state.alwaysOn) {
+          ensureRecognitionRunning();
+          updateVisualState(state.commandMode ? 'listening' : 'standby');
+        } else {
+          updateVisualState('idle');
+        }
+        if (onEndCallback) onEndCallback();
+      };
+
+      u.onend = done;
+      u.onerror = done;
+      window.speechSynthesis.speak(u);
+    }
+
+    function solveMath(query) {
+      const cleaned = query
+        .toLowerCase()
+        .replace(/what is|calculate|solve|find|equals|=/g, '')
+        .replace(/plus/g, '+')
+        .replace(/minus/g, '-')
+        .replace(/times|multiplied by|x/g, '*')
+        .replace(/divided by/g, '/')
+        .replace(/power|to the power of|\^/g, '**')
+        .trim();
+
+      if (!/^[\d\s+\-*/().**]+$/.test(cleaned) || !/\d/.test(cleaned)) return null;
+      try {
+        const res = Function(`"use strict"; return (${cleaned});`)();
+        if (typeof res === 'number' && Number.isFinite(res)) {
+          return `${cleaned.replace(/\*\*/g, '^')} = ${Number.isInteger(res) ? res : res.toFixed(4)}`;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function handlePythonCommand(arg) {
+      const topic = (arg || '').trim().toLowerCase();
+      if (!topic || topic.includes('hello') || topic.includes('greet')) {
+        return 'def greet(name: str) -> str:\n    return f"Hello, {name}!"\n\nprint(greet("Sir"))';
+      }
+      if (topic.includes('sort') || topic.includes('list')) {
+        return 'nums = [5, 2, 9, 1, 7]\nsorted_nums = sorted(nums)\nprint(sorted_nums)';
+      }
+      if (topic.includes('prime')) {
+        return 'def is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for i in range(2, int(n ** 0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\nprint(is_prime(29))';
+      }
+      if (topic.includes('fib')) {
+        return 'def fib(n: int) -> list[int]:\n    seq = [0, 1]\n    while len(seq) < n:\n        seq.append(seq[-1] + seq[-2])\n    return seq[:n]\n\nprint(fib(8))';
+      }
+      return `# /python ${arg}\nprint("Ready for: ${arg.replace(/"/g, '\\"')}")`;
+    }
+
+    const strictEntries = [
+      { keys: ['hey randy', 'hi randy', 'హే రాండీ'], ans: () => 'How can I help you, sir?' },
+      { keys: ['who are you', 'your name', 'నీ పేరు'], ans: (q) => isTelugu(q) ? 'నేను Randy AI.' : 'I am Randy AI.' },
+      { keys: ['newton', 'f=ma', 'laws of motion'], ans: () => '1. Inertia  2. F = m·a  3. Action = -Reaction' },
+      { keys: ['ohm', 'v=ir'], ans: () => 'V = I × R (Voltage = Current × Resistance).' },
+      { keys: ['quadratic'], ans: () => 'x = (-b ± √(b² - 4ac)) / (2a)' },
+      { keys: ['pythagoras'], ans: () => 'a² + b² = c²' },
+      { keys: ['photosynthesis'], ans: () => '6CO₂ + 6H₂O + light → C₆H₁₂O₆ + 6O₂' },
+      { keys: ['ph scale'], ans: () => '0–6.9 Acidic, 7 Neutral, 7.1–14 Basic.' },
+      { keys: ['constitution', 'రాజ్యాంగం'], ans: (q) => isTelugu(q) ? 'భారత రాజ్యాంగం 1950 జనవరి 26న అమలులోకి వచ్చింది.' : 'Enforced on January 26, 1950.' },
+      { keys: ['4-stroke', 'four stroke'], ans: () => '4-stroke completes 1 power cycle in 4 piston strokes (2 crank revolutions).' }
+    ];
+
+    async function getOfflineAnswer(query) {
+      const math = solveMath(query);
+      if (math) return { text: math, isCode: false };
+
+      // 1. Search downloaded IndexedDB subject packs first
+      const idbAnswer = await searchOfflinePacks(query);
+      if (idbAnswer) return { text: idbAnswer, isCode: false };
+
+      // 2. Fallback to built-in strict entries
+      const q = query.toLowerCase();
+      for (const entry of strictEntries) {
+        if (entry.keys.some((k) => q.includes(k))) {
+          return { text: entry.ans(query), isCode: false };
+        }
+      }
+
+      return {
+        text: isTelugu(query)
+          ? `"${query}" కు ఆఫ్‌లైన్ ప్యాక్‌లో సమాధానం దొరకలేదు. సెట్టింగ్స్‌లో మరిన్ని సబ్జెక్ట్ ప్యాక్స్ డౌన్‌లోడ్ చేయండి లేదా Gemini AI ఆన్ చేయండి.`
+          : `No offline match for "${query}". Try downloading more subject packs in Settings or enable Gemini Live when online.`,
+        isCode: false
+      };
+    }
+
+    async function getGeminiAnswer(query) {
+      const apiKey = state.geminiKey.trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const systemInstruction = 'You are Randy AI, a fast, accurate voice assistant. Answer ONLY the user\'s exact question clearly and directly in the same language (English or Telugu). No filler.';
+      const payload = {
+        contents: [{ parts: [{ text: query }] }],
+        tools: [{ google_search: {} }],
+        systemInstruction: { parts: [{ text: systemInstruction }] }
+      };
+
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const candidate = data.candidates?.[0];
+          const text = candidate?.content?.parts?.map((p) => p.text).filter(Boolean).join('\n').trim();
+          if (!text) throw new Error('Empty response');
+
+          const attributions = candidate?.groundingMetadata?.groundingAttributions || [];
+          const sources = attributions
+            .map((a) => ({ uri: a.web?.uri, title: a.web?.title }))
+            .filter((s) => s.uri && s.title);
+
+          if (sources.length > 0) {
+            const unique = [];
+            const seen = new Set();
+            for (const s of sources) {
+              if (!seen.has(s.uri)) {
+                seen.add(s.uri);
+                unique.push(s);
+              }
+            }
+            const links = unique.slice(0, 3).map((s) => `• ${s.title}: ${s.uri}`).join('\n');
+            return `${text}\n\nSources:\n${links}`;
+          }
+          return text;
+        } catch (err) {
+          lastErr = err;
+          await new Promise((r) => setTimeout(r, 1000 * Math.pow(2, attempt)));
+        }
+      }
+      throw lastErr || new Error('Gemini request failed');
+    }
+
+    function resetCommandTimeout() {
+      if (state.commandTimeoutId) clearTimeout(state.commandTimeoutId);
+      state.commandTimeoutId = setTimeout(() => {
+        state.commandMode = false;
+        if (state.alwaysOn && !state.isSpeaking) updateVisualState('standby');
+      }, 18000);
+    }
+
+    function triggerWakeGreeting() {
+      playChime();
+      state.commandMode = true;
+      resetCommandTimeout();
+      const greet = state.recognitionLang === 'te-IN' ? 'చెప్పండి సార్.' : 'How can I help you, sir?';
+      appendMessage('assistant', greet);
+      speakText(greet, resetCommandTimeout);
+    }
+
+    async function handleUserQuery(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+
+      appendMessage('user', text);
+      state.commandMode = true;
+      resetCommandTimeout();
+
+      if (text.toLowerCase().startsWith('/python')) {
+        const code = handlePythonCommand(text.slice(7));
+        appendMessage('assistant', code, true);
+        speakText('Python snippet ready.', resetCommandTimeout);
+        return;
+      }
+
+      updateVisualState('thinking');
+      let reply = '';
+      let isCode = false;
+
+      if (state.useGemini && navigator.onLine) {
+        try {
+          reply = await getGeminiAnswer(text);
+        } catch (e) {
+          const fb = await getOfflineAnswer(text);
+          reply = fb.text;
+          isCode = fb.isCode;
+        }
+      } else {
+        const off = await getOfflineAnswer(text);
+        reply = off.text;
+        isCode = off.isCode;
+      }
+
+      appendMessage('assistant', reply, isCode);
+      speakText(reply, resetCommandTimeout);
+    }
+
+    function detectWakeWord(transcript) {
+      const low = transcript.toLowerCase();
+      const patterns = ['hey randy', 'hi randy', 'hey randi', 'randy', 'హే రాండీ', 'రాండీ'];
+      for (const p of patterns) {
+        if (low.includes(p)) {
+          const idx = low.indexOf(p);
+          const rem = transcript.slice(idx + p.length).replace(/^[,.\s]+/, '').trim();
+          return { detected: true, remainder: rem };
+        }
+      }
+      return { detected: false, remainder: '' };
+    }
+
+    function initRecognition() {
+      if (!state.speechSupported) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SR();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = state.recognitionLang;
+
+      rec.onstart = () => {
+        state.isStarting = false;
+        state.isRecognizing = true;
+        if (!state.isSpeaking) updateVisualState(state.commandMode ? 'listening' : 'standby');
+      };
+
+      rec.onresult = (event) => {
+        if (state.isSpeaking) return;
+        let interim = '';
+        let finalText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const t = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += t;
+          else interim += t;
+        }
+        if (interim) el.liveTranscript.textContent = interim;
+        if (finalText) {
+          const cleaned = finalText.trim();
+          el.liveTranscript.textContent = cleaned;
+          const wake = detectWakeWord(cleaned);
+          if (wake.detected) {
+            if (wake.remainder.length > 2) handleUserQuery(wake.remainder);
+            else triggerWakeGreeting();
+          } else if (state.commandMode && cleaned.length > 1) {
+            handleUserQuery(cleaned);
+          }
+        }
+      };
+
+      rec.onerror = (event) => {
+        state.isStarting = false;
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          state.alwaysOn = false;
+          state.isRecognizing = false;
+          updateVisualState('idle', 'Mic permission blocked');
+        }
+      };
+
+      rec.onend = () => {
+        state.isStarting = false;
+        state.isRecognizing = false;
+        if (state.alwaysOn && !state.isSpeaking) setTimeout(ensureRecognitionRunning, 250);
+      };
+
+      state.recognition = rec;
+    }
+
+    function ensureRecognitionRunning() {
+      if (!state.speechSupported || !state.alwaysOn || state.isSpeaking) return;
+      if (!state.recognition) initRecognition();
+      if (state.isRecognizing || state.isStarting) return;
+      try {
+        state.isStarting = true;
+        state.recognition.lang = state.recognitionLang;
+        state.recognition.start();
+      } catch (e) {
+        state.isStarting = false;
+      }
+    }
+
+    function toggleAlwaysOn() {
+      if (!state.speechSupported) return triggerWakeGreeting();
+      if (state.alwaysOn) {
+        state.alwaysOn = false;
+        state.commandMode = false;
+        if (state.commandTimeoutId) clearTimeout(state.commandTimeoutId);
+        if (state.recognition) try { state.recognition.stop(); } catch (e) {}
+        updateVisualState('idle');
+      } else {
+        state.alwaysOn = true;
+        state.commandMode = false;
+        ensureRecognitionRunning();
+        updateVisualState('standby');
+      }
+    }
+
+    el.orbButton.addEventListener('click', toggleAlwaysOn);
+    el.alwaysOnBtn.addEventListener('click', toggleAlwaysOn);
+    el.testWakeBtn.addEventListener('click', triggerWakeGreeting);
+
+    el.stopVoiceBtn.addEventListener('click', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.isSpeaking = false;
+      if (state.alwaysOn) {
+        ensureRecognitionRunning();
+        updateVisualState(state.commandMode ? 'listening' : 'standby');
+      } else {
+        updateVisualState('idle');
+      }
+    });
+
+    el.clearChatBtn.addEventListener('click', () => {
+      el.chatContainer.innerHTML = '';
+    });
+
+    el.langQuickBtn.addEventListener('click', () => {
+      state.recognitionLang = state.recognitionLang === 'en-IN' ? 'te-IN' : 'en-IN';
+      el.langQuickLabel.textContent = state.recognitionLang === 'te-IN' ? 'తెలుగు' : 'EN';
+      el.recLangSelect.value = state.recognitionLang;
+      if (state.recognition) state.recognition.lang = state.recognitionLang;
+    });
+
+    el.chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = el.textInput.value;
+      if (!val.trim()) return;
+      el.textInput.value = '';
+      handleUserQuery(val);
+    });
+
+    el.settingsBtn.addEventListener('click', () => {
+      updatePackStatusLabels();
+      el.settingsModal.classList.remove('hidden');
+      el.settingsModal.classList.add('flex');
+    });
+    el.closeSettingsBtn.addEventListener('click', () => {
+      el.settingsModal.classList.add('hidden');
+      el.settingsModal.classList.remove('flex');
+    });
+    el.settingsModal.addEventListener('click', (e) => {
+      if (e.target === el.settingsModal) {
+        el.settingsModal.classList.add('hidden');
+        el.settingsModal.classList.remove('flex');
+      }
+    });
+
+    el.recLangSelect.addEventListener('change', (e) => {
+      state.recognitionLang = e.target.value;
+      el.langQuickLabel.textContent = state.recognitionLang === 'te-IN' ? 'తెలుగు' : 'EN';
+      if (state.recognition) state.recognition.lang = state.recognitionLang;
+    });
+    el.voiceSelect.addEventListener('change', (e) => state.selectedVoiceURI = e.target.value);
+    el.rateSlider.addEventListener('input', (e) => {
+      state.speechRate = parseFloat(e.target.value);
+      el.rateVal.textContent = state.speechRate.toFixed(2);
+    });
+    el.pitchSlider.addEventListener('input', (e) => {
+      state.speechPitch = parseFloat(e.target.value);
+      el.pitchVal.textContent = state.speechPitch.toFixed(2);
+    });
+
+    el.geminiToggle.checked = state.useGemini;
+    el.geminiKeyInput.value = state.geminiKey;
+    el.geminiToggle.addEventListener('change', (e) => {
+      state.useGemini = e.target.checked;
+      localStorage.setItem('randy_use_gemini', state.useGemini);
+      updateEngineBadge();
+    });
+    el.geminiKeyInput.addEventListener('input', (e) => {
+      state.geminiKey = e.target.value;
+      localStorage.setItem('randy_gemini_key', state.geminiKey);
+      updateEngineBadge();
+    });
+
+    el.testVoiceBtn.addEventListener('click', () => {
+      speakText(state.recognitionLang === 'te-IN' ? 'నమస్కారం సార్.' : 'How can I help you, sir?');
+    });
+
+    window.addEventListener('online', updateEngineBadge);
+    window.addEventListener('offline', updateEngineBadge);
+
+    window.addEventListener('load', () => {
+      initRecognition();
+      updateEngineBadge();
+      updatePackStatusLabels();
+      appendMessage('assistant', 'Say "Hey Randy" or type a question.');
+
+      const done = localStorage.getItem('randy_onboarding_done_v9') === 'true';
+      if (!done) {
+        openOnboarding(false);
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const shortcut = params.get('shortcut');
+      if (shortcut === 'listen' && !state.alwaysOn) {
+        toggleAlwaysOn();
+      } else if (shortcut === 'wake') {
+        triggerWakeGreeting();
+      }
+    });
+  </script>
+</body>
+</html>
