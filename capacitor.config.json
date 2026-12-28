@@ -1,0 +1,8 @@
+{
+  "appId": "com.randy.offlineai",
+  "appName": "Randy AI",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
